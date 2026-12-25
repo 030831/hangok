@@ -1,0 +1,1329 @@
+{
+  "categories": [
+    {
+      "id": "rap_rock",
+      "label": "시네마틱 랩 · 록",
+      "desc": "NF · Eminem · Linkin Park · Twenty One Pilots · Imagine Dragons"
+    },
+    {
+      "id": "score",
+      "label": "영화 · 게임 OST",
+      "desc": "루드비히 요란손 · 한스 짐머 · 히사이시 조 · Max Richter · 명조"
+    },
+    {
+      "id": "ballad",
+      "label": "K-발라드 · 소울",
+      "desc": "박효신 · 양다일 · 로이킴 · 김동률 · 성시경 · 다비치 · 노을 · 엠씨더맥스"
+    },
+    {
+      "id": "jpop",
+      "label": "J-Rock · 애니 감성",
+      "desc": "ZUTOMAYO · YOASOBI · 요네즈 켄시 · 후지이 카제 · King Gnu · RADWIMPS"
+    },
+    {
+      "id": "jazz",
+      "label": "재즈 · 피아노 · 로파이",
+      "desc": "Nujabes · 류이치 사카모토 · Laufey · Chet Baker LP 명반"
+    },
+    {
+      "id": "indie",
+      "label": "인디 · 팝 · 드림팝",
+      "desc": "Radiohead · Coldplay · Cigarettes After Sex · The Weeknd · Billie Eilish"
+    }
+  ],
+  "discover": [
+    {
+      "id": "52okn5MNA47tk87PeZJLEL",
+      "title": "Let You Down",
+      "artists": [
+        "NF"
+      ],
+      "album": "Let You Down",
+      "len": "3:27",
+      "cover": "cd733919ee57d0cc466e152f",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "웅장한 비트와 서사가 돋보이는 시네마틱 랩 · 록"
+    },
+    {
+      "id": "4VnDmjYCZkyeqeb0NIKqdA",
+      "title": "Can You Hear The Music",
+      "artists": [
+        "Ludwig Göransson"
+      ],
+      "album": "Can You Hear The Music",
+      "len": "1:50",
+      "cover": "af634982d9b15de3c77f7dd9",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "7G7mSV4BebkoHWwKTDvXu9",
+      "title": "Winter Ahead (with PARK HYO SHIN)",
+      "artists": [
+        "V",
+        "Park Hyo Shin"
+      ],
+      "album": "Winter Ahead (with PARK HYO SHIN)",
+      "len": "3:55",
+      "cover": "16ba2a3622bd0d0d985e3234",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "7pkveAvxwTizWCylSQ31sg",
+      "title": "TAIDADA",
+      "artists": [
+        "ZUTOMAYO"
+      ],
+      "album": "TAIDADA",
+      "len": "3:44",
+      "cover": "50a6eba337ac66df37b60105",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "0t60hvgPizno7zXwimDlt2",
+      "title": "Luv (sic)",
+      "artists": [
+        "Nujabes",
+        "Shing02"
+      ],
+      "album": "Luv (sic)",
+      "len": "4:49",
+      "cover": "386591bf95523466b29dade3",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Nujabes · 재즈 힙합과 LP 크래클의 완벽한 조화"
+    },
+    {
+      "id": "2fuYa3Lx06QQJAm0MjztKr",
+      "title": "Let Down",
+      "artists": [
+        "Radiohead"
+      ],
+      "album": "Let Down",
+      "len": "5:00",
+      "cover": "c8b444df094279e70d0ed856",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "07FkzikE6FuHIa8Ma7zJGc",
+      "title": "Lie",
+      "artists": [
+        "NF"
+      ],
+      "album": "Lie",
+      "len": "3:28",
+      "cover": "cd733919ee57d0cc466e152f",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "웅장한 비트와 서사가 돋보이는 시네마틱 랩 · 록"
+    },
+    {
+      "id": "4cNfcmyCGw53tOSOsRI3z8",
+      "title": "Odysseus",
+      "artists": [
+        "Ludwig Göransson"
+      ],
+      "album": "Odysseus",
+      "len": "8:41",
+      "cover": "bf5606605d62f131a62ec5b2",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "6tohHT5sQRMjdWHMNn190u",
+      "title": "Wild Flower",
+      "artists": [
+        "Park Hyo Shin"
+      ],
+      "album": "Wild Flower",
+      "len": "5:12",
+      "cover": "7645cbd0f9fefff1771ea50c",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "1VI0xGKX9rZravGlCmLXWz",
+      "title": "Byoushinwo Kamu",
+      "artists": [
+        "ZUTOMAYO"
+      ],
+      "album": "Byoushinwo Kamu",
+      "len": "4:21",
+      "cover": "af453722d0dbae47ca0e5ebe",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "4sUTagdmyuyAxd7RvbygpQ",
+      "title": "aruarian dance",
+      "artists": [
+        "Nujabes"
+      ],
+      "album": "aruarian dance",
+      "len": "4:10",
+      "cover": "59ef99ed996b4e537ed2e6a3",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Nujabes · 재즈 힙합과 LP 크래클의 완벽한 조화"
+    },
+    {
+      "id": "10nyNJ6zNy2YVYLrcwLccB",
+      "title": "No Surprises",
+      "artists": [
+        "Radiohead"
+      ],
+      "album": "No Surprises",
+      "len": "3:49",
+      "cover": "c8b444df094279e70d0ed856",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "3ZEno9fORwMA1HPecdLi0R",
+      "title": "HAPPY",
+      "artists": [
+        "NF"
+      ],
+      "album": "HAPPY",
+      "len": "4:03",
+      "cover": "ff8a4276b3be31c839557439",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "웅장한 비트와 서사가 돋보이는 시네마틱 랩 · 록"
+    },
+    {
+      "id": "6tJFtthY0rI1x06qb8NjK0",
+      "title": "The Mandalorian",
+      "artists": [
+        "Ludwig Göransson"
+      ],
+      "album": "The Mandalorian",
+      "len": "3:19",
+      "cover": "d35e660d944b0601765fc32a",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "382Q8N4H3SZBvn6l9MxIth",
+      "title": "너만 너만 너만",
+      "artists": [
+        "Yang Da Il"
+      ],
+      "album": "너만 너만 너만",
+      "len": "4:14",
+      "cover": "868d51c9ef089eebf73ad0af",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "4zKlYkf8A4QJqX1D9oGFZU",
+      "title": "Obenkyou Shitoiteyo",
+      "artists": [
+        "ZUTOMAYO"
+      ],
+      "album": "Obenkyou Shitoiteyo",
+      "len": "4:39",
+      "cover": "43b1fc587366cbb76e171978",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "5VuwAhMCz9EMg3RHL1KUEr",
+      "title": "Merry Christmas Mr. Lawrence - Version for Piano Trio",
+      "artists": [
+        "Ryuichi Sakamoto",
+        "Jaques Morelenbaum",
+        "Everton Nelson"
+      ],
+      "album": "Merry Christmas Mr. Lawrence - Version for Piano Trio",
+      "len": "4:47",
+      "cover": "746838c9fe49bb45e59cf6c2",
+      "group": "liked",
+      "category": "jazz",
+      "note": "류이치 사카모토 · LP 턴테이블을 위한 깊은 피아노 미학"
+    },
+    {
+      "id": "5Qv2Nby1xTr9pQyjkrc94J",
+      "title": "All I Need",
+      "artists": [
+        "Radiohead"
+      ],
+      "album": "All I Need",
+      "len": "3:49",
+      "cover": "de3c04b5fc750b68899b20a9",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "3i5qVV8azKqGFK4Gzdt5YS",
+      "title": "If You Want Love",
+      "artists": [
+        "NF"
+      ],
+      "album": "If You Want Love",
+      "len": "3:19",
+      "cover": "cd733919ee57d0cc466e152f",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "웅장한 비트와 서사가 돋보이는 시네마틱 랩 · 록"
+    },
+    {
+      "id": "06S9yAhcFOoxdc9ES0JXWP",
+      "title": "Mound Bayou / Proper Black Folks (feat. Christone \"Kingfish\" Ingram)",
+      "artists": [
+        "Ludwig Göransson",
+        "Sinners Movie",
+        "Christone \"Kingfish\" Ingram"
+      ],
+      "album": "Mound Bayou / Proper Black Folks (feat. Christone \"Kingfish\" Ingram)",
+      "len": "3:26",
+      "cover": "bdc23ee4488f9e63a9400ccb",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "3rB5fYZr3nSD2tBAvfYPb2",
+      "title": "Cinematic Love",
+      "artists": [
+        "Yang Da Il",
+        "DOKYEOM"
+      ],
+      "album": "Cinematic Love",
+      "len": "4:29",
+      "cover": "67faccb6c9cece939dc675c1",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "1hAloWiinXLPQUJxrJReb1",
+      "title": "アイドル",
+      "artists": [
+        "YOASOBI"
+      ],
+      "album": "アイドル",
+      "len": "3:32",
+      "cover": "f3527c2e1ffc2e99bb6a072e",
+      "group": "liked",
+      "category": "jpop",
+      "note": "YOASOBI · 속도감 있는 멜로디와 중독적인 편곡"
+    },
+    {
+      "id": "4QrLwgJt0OGkUFBbQKk0fL",
+      "title": "The Revenant Main Theme",
+      "artists": [
+        "Ryuichi Sakamoto"
+      ],
+      "album": "The Revenant Main Theme",
+      "len": "2:42",
+      "cover": "0b745c41e612e0e4b1b0b8aa",
+      "group": "liked",
+      "category": "jazz",
+      "note": "류이치 사카모토 · LP 턴테이블을 위한 깊은 피아노 미학"
+    },
+    {
+      "id": "63OQupATfueTdZMWTxW03A",
+      "title": "Karma Police",
+      "artists": [
+        "Radiohead"
+      ],
+      "album": "Karma Police",
+      "len": "4:24",
+      "cover": "c8b444df094279e70d0ed856",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "60a0Rd6pjrkxjPbaKzXjfq",
+      "title": "In the End",
+      "artists": [
+        "Linkin Park"
+      ],
+      "album": "In the End",
+      "len": "3:36",
+      "cover": "e2f039481babe23658fc719a",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Linkin Park · 묵직한 록과 랩의 폭발적 카타르시스"
+    },
+    {
+      "id": "6pWgRkpqVfxnj3WuIcJ7WP",
+      "title": "Cornfield Chase",
+      "artists": [
+        "Hans Zimmer"
+      ],
+      "album": "Cornfield Chase",
+      "len": "2:07",
+      "cover": "81f04c407e0ec68e3dea6b2c",
+      "group": "liked",
+      "category": "score",
+      "note": "한스 짐머 · 압도적 공간감의 영화 음악 거장"
+    },
+    {
+      "id": "5zsMOF3yWT4U1Vw5eaMQFH",
+      "title": "If You Ask Me What Love Is",
+      "artists": [
+        "Roy Kim"
+      ],
+      "album": "If You Ask Me What Love Is",
+      "len": "3:43",
+      "cover": "9159b2766eb30c9c90697fad",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "6MCjmGYlw6mQVWRFVgBRvB",
+      "title": "夜に駆ける",
+      "artists": [
+        "YOASOBI"
+      ],
+      "album": "夜に駆ける",
+      "len": "4:19",
+      "cover": "39917845c74c9e64320fbed9",
+      "group": "liked",
+      "category": "jpop",
+      "note": "YOASOBI · 속도감 있는 멜로디와 중독적인 편곡"
+    },
+    {
+      "id": "3mlqYwpqk8g5CFxmaJjAKv",
+      "title": "Rain - Version for Piano Trio",
+      "artists": [
+        "Ryuichi Sakamoto",
+        "Jaques Morelenbaum",
+        "David Nadien"
+      ],
+      "album": "Rain - Version for Piano Trio",
+      "len": "3:38",
+      "cover": "746838c9fe49bb45e59cf6c2",
+      "group": "liked",
+      "category": "jazz",
+      "note": "류이치 사카모토 · LP 턴테이블을 위한 깊은 피아노 미학"
+    },
+    {
+      "id": "3AJwUDP919kvQ9QcozQPxg",
+      "title": "Yellow",
+      "artists": [
+        "Coldplay"
+      ],
+      "album": "Yellow",
+      "len": "4:27",
+      "cover": "9164bafe9aaa168d93f4816a",
+      "group": "liked",
+      "category": "indie",
+      "note": "Coldplay · 서정적인 피아노와 벅찬 코러스"
+    },
+    {
+      "id": "2nLtzopw4rPReszdYBJU6h",
+      "title": "Numb",
+      "artists": [
+        "Linkin Park"
+      ],
+      "album": "Numb",
+      "len": "3:08",
+      "cover": "5f1f51d14e8bea89484ecd1b",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Linkin Park · 묵직한 록과 랩의 폭발적 카타르시스"
+    },
+    {
+      "id": "6ZFbXIJkuI1dVNWvzJzown",
+      "title": "Time",
+      "artists": [
+        "Hans Zimmer"
+      ],
+      "album": "Time",
+      "len": "4:36",
+      "cover": "78f1fb27efad7f6433c89aac",
+      "group": "liked",
+      "category": "score",
+      "note": "한스 짐머 · 압도적 공간감의 영화 음악 거장"
+    },
+    {
+      "id": "6o9aDh7b6QlKwqBaDIKgwl",
+      "title": "Please Be Happy",
+      "artists": [
+        "Roy Kim"
+      ],
+      "album": "Please Be Happy",
+      "len": "4:01",
+      "cover": "8ede69f8400e0959b593ee9f",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "2vjY3jGKElvqXoaGNEuYef",
+      "title": "怪物",
+      "artists": [
+        "YOASOBI"
+      ],
+      "album": "怪物",
+      "len": "3:25",
+      "cover": "e897f4915425f0a48484e3f9",
+      "group": "liked",
+      "category": "jpop",
+      "note": "YOASOBI · 속도감 있는 멜로디와 중독적인 편곡"
+    },
+    {
+      "id": "4MQOInul4Fa1ymK6ocq0jM",
+      "title": "Winter Wonderland",
+      "artists": [
+        "Laufey"
+      ],
+      "album": "Winter Wonderland",
+      "len": "2:13",
+      "cover": "c2a2c62937062eeb9465e3dc",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Laufey · 재즈 킷사 분위기에 녹아드는 모던 재즈 보컬"
+    },
+    {
+      "id": "1mea3bSkSGXuIRvnydlB5b",
+      "title": "Viva La Vida",
+      "artists": [
+        "Coldplay"
+      ],
+      "album": "Viva La Vida",
+      "len": "4:01",
+      "cover": "e21cc1db05580b6f2d2a3b6e",
+      "group": "liked",
+      "category": "indie",
+      "note": "Coldplay · 서정적인 피아노와 벅찬 코러스"
+    },
+    {
+      "id": "3fjmSxt0PskST13CSdBUFx",
+      "title": "Somewhere I Belong",
+      "artists": [
+        "Linkin Park"
+      ],
+      "album": "Somewhere I Belong",
+      "len": "3:34",
+      "cover": "8b5b6fa1326d996181e71dd7",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Linkin Park · 묵직한 록과 랩의 폭발적 카타르시스"
+    },
+    {
+      "id": "6lokpbtOXRSISwIPtphw3Q",
+      "title": "Now We Are Free - From \"Gladiator\" Soundtrack",
+      "artists": [
+        "Hans Zimmer",
+        "Klaus Badelt",
+        "Lisa Gerrard",
+        "Gavin Greenaway",
+        "The Lyndhurst Orchestra"
+      ],
+      "album": "Now We Are Free - From \"Gladiator\" Soundtrack",
+      "len": "4:14",
+      "cover": "c696d2969674d47affc69d25",
+      "group": "liked",
+      "category": "score",
+      "note": "한스 짐머 · 압도적 공간감의 영화 음악 거장"
+    },
+    {
+      "id": "1RgIl5HJ69J0ca3xWDysa7",
+      "title": "I say \"I love you\" again",
+      "artists": [
+        "Kim Dong Ryul"
+      ],
+      "album": "I say \"I love you\" again",
+      "len": "4:48",
+      "cover": "3528c5455f276ac377d9c5d5",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "59hVbgr8rfYkDbHfr8RcGI",
+      "title": "IRIS OUT",
+      "artists": [
+        "Kenshi Yonezu"
+      ],
+      "album": "IRIS OUT",
+      "len": "2:32",
+      "cover": "6d1d4e875e2424cdd07f3232",
+      "group": "liked",
+      "category": "jpop",
+      "note": "요네즈 켄시 · 짙은 감성과 완성도 높은 J-Pop"
+    },
+    {
+      "id": "43iIQbw5hx986dUEZbr3eN",
+      "title": "From The Start",
+      "artists": [
+        "Laufey"
+      ],
+      "album": "From The Start",
+      "len": "2:50",
+      "cover": "74c732f8aa0e0ccbb3d17d96",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Laufey · 재즈 킷사 분위기에 녹아드는 모던 재즈 보컬"
+    },
+    {
+      "id": "7D0RhFcb3CrfPuTJ0obrod",
+      "title": "Sparks",
+      "artists": [
+        "Coldplay"
+      ],
+      "album": "Sparks",
+      "len": "3:47",
+      "cover": "9164bafe9aaa168d93f4816a",
+      "group": "liked",
+      "category": "indie",
+      "note": "Coldplay · 서정적인 피아노와 벅찬 코러스"
+    },
+    {
+      "id": "4Yf5bqU3NK4kNOypcrLYwU",
+      "title": "Faint",
+      "artists": [
+        "Linkin Park"
+      ],
+      "album": "Faint",
+      "len": "2:42",
+      "cover": "5f1f51d14e8bea89484ecd1b",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Linkin Park · 묵직한 록과 랩의 폭발적 카타르시스"
+    },
+    {
+      "id": "2fwVnifj9tP17FAtT3Lsq3",
+      "title": "Innerbloom XI",
+      "artists": [
+        "RÜFÜS DU SOL",
+        "Hans Zimmer"
+      ],
+      "album": "Innerbloom XI",
+      "len": "9:04",
+      "cover": "2f664d25373dd39cfaff4c08",
+      "group": "liked",
+      "category": "score",
+      "note": "한스 짐머 · 압도적 공간감의 영화 음악 거장"
+    },
+    {
+      "id": "70MpbU4MxraaC9n0Z0QdNA",
+      "title": "Etude Of Memoirs",
+      "artists": [
+        "Kim Dong Ryul"
+      ],
+      "album": "Etude Of Memoirs",
+      "len": "5:09",
+      "cover": "b7cd797580efda45872562df",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "7oYCBKvdjrqp5vDbhDBuac",
+      "title": "KICK BACK",
+      "artists": [
+        "Kenshi Yonezu"
+      ],
+      "album": "KICK BACK",
+      "len": "3:14",
+      "cover": "03d3216d6c463f993c96c9c7",
+      "group": "liked",
+      "category": "jpop",
+      "note": "요네즈 켄시 · 짙은 감성과 완성도 높은 J-Pop"
+    },
+    {
+      "id": "6Al20A1P8UlAAJVaqNhtE6",
+      "title": "Santa Baby",
+      "artists": [
+        "Laufey"
+      ],
+      "album": "Santa Baby",
+      "len": "3:02",
+      "cover": "c2a2c62937062eeb9465e3dc",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Laufey · 재즈 킷사 분위기에 녹아드는 모던 재즈 보컬"
+    },
+    {
+      "id": "0FDzzruyVECATHXKHFs9eJ",
+      "title": "A Sky Full of Stars",
+      "artists": [
+        "Coldplay"
+      ],
+      "album": "A Sky Full of Stars",
+      "len": "4:28",
+      "cover": "e5a95573f1b91234630fd2cf",
+      "group": "liked",
+      "category": "indie",
+      "note": "Coldplay · 서정적인 피아노와 벅찬 코러스"
+    },
+    {
+      "id": "2Z8WuEywRWYTKe1NybPQEW",
+      "title": "Ride",
+      "artists": [
+        "Twenty One Pilots"
+      ],
+      "album": "Ride",
+      "len": "3:35",
+      "cover": "2df0d98a423025032d0db1f7",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Twenty One Pilots · 서사적 얼터너티브 랩 록"
+    },
+    {
+      "id": "3gFQOMoUwlR6aUZj81gCzu",
+      "title": "One Summer Day",
+      "artists": [
+        "Joe Hisaishi"
+      ],
+      "album": "One Summer Day",
+      "len": "3:10",
+      "cover": "fd220b07117400ccbc85ed96",
+      "group": "liked",
+      "category": "score",
+      "note": "히사이시 조 · 서정적 피아노와 오케스트라 명곡"
+    },
+    {
+      "id": "6dDDIKzbgh1exKHw0ZeEyk",
+      "title": "Somewhere Someday",
+      "artists": [
+        "Sung Si Kyung"
+      ],
+      "album": "Somewhere Someday",
+      "len": "4:31",
+      "cover": "f782eb033b0a4a376ad5a089",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "4oE7MyJhqSD3BaHRpNs8Nl",
+      "title": "JANE DOE",
+      "artists": [
+        "Kenshi Yonezu",
+        "Hikaru Utada"
+      ],
+      "album": "JANE DOE",
+      "len": "3:56",
+      "cover": "8131aa99fb87ff0e9c511851",
+      "group": "liked",
+      "category": "jpop",
+      "note": "요네즈 켄시 · 짙은 감성과 완성도 높은 J-Pop"
+    },
+    {
+      "id": "4nwjvcUjV7cexhwA40Bh5i",
+      "title": "Lover Girl",
+      "artists": [
+        "Laufey"
+      ],
+      "album": "Lover Girl",
+      "len": "2:44",
+      "cover": "8f68f6e65c1cfd36bb21561c",
+      "group": "liked",
+      "category": "jazz",
+      "note": "Laufey · 재즈 킷사 분위기에 녹아드는 모던 재즈 보컬"
+    },
+    {
+      "id": "1oAwsWBovWRIp7qLMGPIet",
+      "title": "Apocalypse",
+      "artists": [
+        "Cigarettes After Sex"
+      ],
+      "album": "Apocalypse",
+      "len": "4:50",
+      "cover": "dfed999f959177dfc4f33cdc",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "6i0V12jOa3mr6uu4WYhUBr",
+      "title": "Heathens",
+      "artists": [
+        "Twenty One Pilots"
+      ],
+      "album": "Heathens",
+      "len": "3:16",
+      "cover": "2ca3ba8f334ca5a5f0312efb",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Twenty One Pilots · 서사적 얼터너티브 랩 록"
+    },
+    {
+      "id": "6IZF8hi9J6EtFDLQqOlSbu",
+      "title": "The Flower Garden",
+      "artists": [
+        "Joe Hisaishi"
+      ],
+      "album": "The Flower Garden",
+      "len": "2:58",
+      "cover": "62c1f3370811c52ae2d26d24",
+      "group": "liked",
+      "category": "score",
+      "note": "히사이시 조 · 서정적 피아노와 오케스트라 명곡"
+    },
+    {
+      "id": "5rfOHC8IMqyvqAi4TUrnsn",
+      "title": "내게 오는 길 - Bonus Track",
+      "artists": [
+        "Sung Si Kyung"
+      ],
+      "album": "내게 오는 길 - Bonus Track",
+      "len": "3:59",
+      "cover": "6bc3209203a70c12ada6f2d2",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "0o9zmvc5f3EFApU52PPIyW",
+      "title": "Shinunoga E-Wa",
+      "artists": [
+        "Fujii Kaze"
+      ],
+      "album": "Shinunoga E-Wa",
+      "len": "3:06",
+      "cover": "22805a1b17e41ae357bd98bc",
+      "group": "liked",
+      "category": "jpop",
+      "note": "후지이 카제 · LP로 듣기 좋은 그루비한 피아노 소울"
+    },
+    {
+      "id": "0F845nujLVqCb0XMZCh5Pc",
+      "title": "I Fall In Love Too Easily",
+      "artists": [
+        "Chet Baker"
+      ],
+      "album": "I Fall In Love Too Easily",
+      "len": "3:21",
+      "cover": "f12f8e33e377ba119ecbd26b",
+      "group": "liked",
+      "category": "jazz",
+      "note": "바이닐 턴테이블과 어울리는 재즈 · 피아노 · 로파이"
+    },
+    {
+      "id": "7mDTvYD2ieE4Q28XFziMfJ",
+      "title": "Cry",
+      "artists": [
+        "Cigarettes After Sex"
+      ],
+      "album": "Cry",
+      "len": "4:17",
+      "cover": "8324db1ae37be249aed887e7",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "0TlcczkVTGpinpkGJpT81L",
+      "title": "Drag Path",
+      "artists": [
+        "Twenty One Pilots"
+      ],
+      "album": "Drag Path",
+      "len": "3:44",
+      "cover": "b5b991fd65053a3acb8c2db2",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Twenty One Pilots · 서사적 얼터너티브 랩 록"
+    },
+    {
+      "id": "2ZJ28Rm7OXMYJshLtp5uff",
+      "title": "A Town with an Ocean View",
+      "artists": [
+        "Joe Hisaishi"
+      ],
+      "album": "A Town with an Ocean View",
+      "len": "3:00",
+      "cover": "99e60198d20bd0a2ab2900a7",
+      "group": "liked",
+      "category": "score",
+      "note": "히사이시 조 · 서정적 피아노와 오케스트라 명곡"
+    },
+    {
+      "id": "063HpLbvocpdf5MyICPmqq",
+      "title": "애인...있어요 - Live",
+      "artists": [
+        "Lee Eun Mi"
+      ],
+      "album": "애인...있어요 - Live",
+      "len": "4:18",
+      "cover": "e6f0e29d3f950135f1e7d6a7",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "7nhXN2H8h3i2PaHPXb6FO3",
+      "title": "Kirari",
+      "artists": [
+        "Fujii Kaze"
+      ],
+      "album": "Kirari",
+      "len": "3:48",
+      "cover": "9e16930796a07f1195002389",
+      "group": "liked",
+      "category": "jpop",
+      "note": "후지이 카제 · LP로 듣기 좋은 그루비한 피아노 소울"
+    },
+    {
+      "id": "1QlTNF43OyKK9BorIRsJ8o",
+      "title": "Autumn Leaves",
+      "artists": [
+        "Chet Baker"
+      ],
+      "album": "Autumn Leaves",
+      "len": "7:02",
+      "cover": "3e4457449e2f1b31de4d45e7",
+      "group": "liked",
+      "category": "jazz",
+      "note": "바이닐 턴테이블과 어울리는 재즈 · 피아노 · 로파이"
+    },
+    {
+      "id": "2xGjfbXZnI8uQDhukoQURQ",
+      "title": "K.",
+      "artists": [
+        "Cigarettes After Sex"
+      ],
+      "album": "K.",
+      "len": "5:19",
+      "cover": "dfed999f959177dfc4f33cdc",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "5qaEfEh1AtSdrdrByCP7qR",
+      "title": "Demons",
+      "artists": [
+        "Imagine Dragons"
+      ],
+      "album": "Demons",
+      "len": "2:55",
+      "cover": "407bd04707c463bbb3410737",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Imagine Dragons · 웅장한 퍼커션과 스타디움 록"
+    },
+    {
+      "id": "3cIKojC2JBVIno9b35MJWn",
+      "title": "Opening Song - Merry-Go-Round of Life",
+      "artists": [
+        "Joe Hisaishi"
+      ],
+      "album": "Opening Song - Merry-Go-Round of Life",
+      "len": "2:34",
+      "cover": "62c1f3370811c52ae2d26d24",
+      "group": "liked",
+      "category": "score",
+      "note": "히사이시 조 · 서정적 피아노와 오케스트라 명곡"
+    },
+    {
+      "id": "5rq0Cc9OOICrLKtweGhvOo",
+      "title": "Us two",
+      "artists": [
+        "Lee Eun Mi"
+      ],
+      "album": "Us two",
+      "len": "4:50",
+      "cover": "8c3f7ad3c29a93524e0cb5df",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "3Ez9uxIM4nwbAZRAdJvBxS",
+      "title": "満ちてゆく",
+      "artists": [
+        "Fujii Kaze"
+      ],
+      "album": "満ちてゆく",
+      "len": "5:15",
+      "cover": "4f079859392a11ff71b94814",
+      "group": "liked",
+      "category": "jpop",
+      "note": "후지이 카제 · LP로 듣기 좋은 그루비한 피아노 소울"
+    },
+    {
+      "id": "4l9hml2UCnxoNI3yCdL1BW",
+      "title": "My Funny Valentine",
+      "artists": [
+        "Chet Baker"
+      ],
+      "album": "My Funny Valentine",
+      "len": "2:21",
+      "cover": "f12f8e33e377ba119ecbd26b",
+      "group": "liked",
+      "category": "jazz",
+      "note": "바이닐 턴테이블과 어울리는 재즈 · 피아노 · 로파이"
+    },
+    {
+      "id": "0yuAWlxq59xT3agQ965OxE",
+      "title": "Sunsetz",
+      "artists": [
+        "Cigarettes After Sex"
+      ],
+      "album": "Sunsetz",
+      "len": "3:35",
+      "cover": "dfed999f959177dfc4f33cdc",
+      "group": "liked",
+      "category": "indie",
+      "note": "몽환적인 질감의 인디 · 팝 · 드림팝"
+    },
+    {
+      "id": "0pqnGHJpmpxLKifKRmU6WP",
+      "title": "Believer",
+      "artists": [
+        "Imagine Dragons"
+      ],
+      "album": "Believer",
+      "len": "3:24",
+      "cover": "5675e83f707f1d7271e5cf8a",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Imagine Dragons · 웅장한 퍼커션과 스타디움 록"
+    },
+    {
+      "id": "56oReVXIfUO9xkX7pHmEU0",
+      "title": "On the Nature of Daylight",
+      "artists": [
+        "Max Richter",
+        "Louisa Fuller",
+        "Natalia Bonner",
+        "John Metcalfe",
+        "Philip Sheppard",
+        "Chris Worsey"
+      ],
+      "album": "On the Nature of Daylight",
+      "len": "6:12",
+      "cover": "e2821b1458ab996fdf2c47ad",
+      "group": "liked",
+      "category": "score",
+      "note": "Max Richter · 현악 미니멀리즘의 깊은 여운"
+    },
+    {
+      "id": "1mh5s6XJ3RLJBRPErACsHW",
+      "title": "This Love",
+      "artists": [
+        "DAVICHI"
+      ],
+      "album": "This Love",
+      "len": "3:45",
+      "cover": "60fa5d9bf71bee894b0a590c",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "65X2koe1LhDgQmRkNdJFv9",
+      "title": "AIZO",
+      "artists": [
+        "King Gnu"
+      ],
+      "album": "AIZO",
+      "len": "3:36",
+      "cover": "120734724ff398a2d812f982",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "3pfbQmD5xGH9Tcc7GqGfSL",
+      "title": "But Not For Me - Vocal Version",
+      "artists": [
+        "Chet Baker"
+      ],
+      "album": "But Not For Me - Vocal Version",
+      "len": "3:04",
+      "cover": "f12f8e33e377ba119ecbd26b",
+      "group": "liked",
+      "category": "jazz",
+      "note": "바이닐 턴테이블과 어울리는 재즈 · 피아노 · 로파이"
+    },
+    {
+      "id": "7CyPwkp0oE8Ro9Dd5CUDjW",
+      "title": "One Of The Girls (with JENNIE, Lily Rose Depp)",
+      "artists": [
+        "The Weeknd",
+        "JENNIE",
+        "Lily-Rose Depp"
+      ],
+      "album": "One Of The Girls (with JENNIE, Lily Rose Depp)",
+      "len": "4:05",
+      "cover": "b0dd6a5cd1dec96c4119c262",
+      "group": "liked",
+      "category": "indie",
+      "note": "The Weeknd · 시네마 오라 시안에 완벽한 신스 R&B"
+    },
+    {
+      "id": "1zB4vmk8tFRmM9UULNzbLB",
+      "title": "Thunder",
+      "artists": [
+        "Imagine Dragons"
+      ],
+      "album": "Thunder",
+      "len": "3:07",
+      "cover": "5675e83f707f1d7271e5cf8a",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Imagine Dragons · 웅장한 퍼커션과 스타디움 록"
+    },
+    {
+      "id": "5xbuJuQsTVheVZvX2AJVIv",
+      "title": "Spring 1 - 2012",
+      "artists": [
+        "Max Richter",
+        "Daniel Hope",
+        "Konzerthaus Kammerorchester Berlin",
+        "Andre de Ridder"
+      ],
+      "album": "Spring 1 - 2012",
+      "len": "2:35",
+      "cover": "7ead2c02fb48674b6bac7cc4",
+      "group": "liked",
+      "category": "score",
+      "note": "Max Richter · 현악 미니멀리즘의 깊은 여운"
+    },
+    {
+      "id": "4pGYUkxccL8wtRaOrbuJ5j",
+      "title": "Sunset",
+      "artists": [
+        "DAVICHI"
+      ],
+      "album": "Sunset",
+      "len": "3:37",
+      "cover": "eca1cbed42776d26747af902",
+      "group": "liked",
+      "category": "ballad",
+      "note": "따뜻한 보컬과 여운이 남는 K-발라드 · 소울"
+    },
+    {
+      "id": "5oQpH1uuZte4axR411rIlN",
+      "title": "SPECIALZ",
+      "artists": [
+        "King Gnu"
+      ],
+      "album": "SPECIALZ",
+      "len": "3:54",
+      "cover": "bd626097eb1af7ddfeaaeadc",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "2LBqCSwhJGcFQeTHMVGwy3",
+      "title": "Die For You",
+      "artists": [
+        "The Weeknd"
+      ],
+      "album": "Die For You",
+      "len": "4:20",
+      "cover": "a048415db06a5b6fa7ec4e1a",
+      "group": "liked",
+      "category": "indie",
+      "note": "The Weeknd · 시네마 오라 시안에 완벽한 신스 R&B"
+    },
+    {
+      "id": "62yJjFtgkhUrXktIoSjgP2",
+      "title": "Radioactive",
+      "artists": [
+        "Imagine Dragons"
+      ],
+      "album": "Radioactive",
+      "len": "3:07",
+      "cover": "407bd04707c463bbb3410737",
+      "group": "liked",
+      "category": "rap_rock",
+      "note": "Imagine Dragons · 웅장한 퍼커션과 스타디움 록"
+    },
+    {
+      "id": "6a7vpKrVXdAyMItaQI9ZYS",
+      "title": "Vladimir's Blues",
+      "artists": [
+        "Max Richter"
+      ],
+      "album": "Vladimir's Blues",
+      "len": "1:19",
+      "cover": "e2821b1458ab996fdf2c47ad",
+      "group": "liked",
+      "category": "score",
+      "note": "Max Richter · 현악 미니멀리즘의 깊은 여운"
+    },
+    {
+      "id": "3dQxjLOKLUUpZOwHYYdvyo",
+      "title": "Together",
+      "artists": [
+        "Noel"
+      ],
+      "album": "Together",
+      "len": "4:32",
+      "cover": "1c3424cc6ce7a8a80fa3e4f9",
+      "group": "liked",
+      "category": "ballad",
+      "note": "노을 · 26시간 재생한 최애 보컬 그룹의 대표 발라드"
+    },
+    {
+      "id": "172fMG26G2OoEzzg0wn26r",
+      "title": "白日",
+      "artists": [
+        "King Gnu"
+      ],
+      "album": "白日",
+      "len": "4:36",
+      "cover": "a2272c8966971b7b04066241",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "6dOtVTDdiauQNBQEDOtlAB",
+      "title": "BIRDS OF A FEATHER",
+      "artists": [
+        "Billie Eilish"
+      ],
+      "album": "BIRDS OF A FEATHER",
+      "len": "3:30",
+      "cover": "71d62ea7ea8a5be92d3c1f62",
+      "group": "liked",
+      "category": "indie",
+      "note": "Billie Eilish · 미니멀한 베이스와 몽환적 보컬"
+    },
+    {
+      "id": "5kCErZEevWfxq7aWgetbaV",
+      "title": "Running For Your Life",
+      "artists": [
+        "Wuthering Waves",
+        "Casey Lee Williams"
+      ],
+      "album": "Running For Your Life",
+      "len": "3:50",
+      "cover": "9612d23e6a750ca24683de15",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "2fIiY0jV9YUBYLNAw2h9BJ",
+      "title": "행복하지 말아요",
+      "artists": [
+        "M.C the Max"
+      ],
+      "album": "행복하지 말아요",
+      "len": "5:59",
+      "cover": "d442cc53f273ec05a8b27cd3",
+      "group": "liked",
+      "category": "ballad",
+      "note": "엠씨더맥스 · 14.8시간 재생한 밴드 발라드 시그니처"
+    },
+    {
+      "id": "1n1y2kFPISpF9WGD3JaFo5",
+      "title": "Suzume",
+      "artists": [
+        "RADWIMPS",
+        "Toaka"
+      ],
+      "album": "Suzume",
+      "len": "3:59",
+      "cover": "bc16d1eefe86b079c8805f8f",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "3QaPy1KgI7nu9FJEQUgn6h",
+      "title": "WILDFLOWER",
+      "artists": [
+        "Billie Eilish"
+      ],
+      "album": "WILDFLOWER",
+      "len": "4:21",
+      "cover": "71d62ea7ea8a5be92d3c1f62",
+      "group": "liked",
+      "category": "indie",
+      "note": "Billie Eilish · 미니멀한 베이스와 몽환적 보컬"
+    },
+    {
+      "id": "0SAnLrDBdgZLg6ioLzRBNn",
+      "title": "With Glory I Shall Fall",
+      "artists": [
+        "Wuthering Waves",
+        "jixwang",
+        "VISION SOUND"
+      ],
+      "album": "With Glory I Shall Fall",
+      "len": "3:52",
+      "cover": "325bc91aac810be3d328deb9",
+      "group": "liked",
+      "category": "score",
+      "note": "공간감과 몰입감이 깊은 영화 · 게임 스코어"
+    },
+    {
+      "id": "2JJTLtccyOLEqFGMaJEyZv",
+      "title": "One Day Only",
+      "artists": [
+        "M.C the Max"
+      ],
+      "album": "One Day Only",
+      "len": "4:17",
+      "cover": "985880e0e65a42be5255daf8",
+      "group": "liked",
+      "category": "ballad",
+      "note": "엠씨더맥스 · 14.8시간 재생한 밴드 발라드 시그니처"
+    },
+    {
+      "id": "3A4FRzgve9BjfKbvVXRIFO",
+      "title": "Sparkle - movie ver.",
+      "artists": [
+        "RADWIMPS"
+      ],
+      "album": "Sparkle - movie ver.",
+      "len": "8:58",
+      "cover": "3d1869d8c477d291a205a2d6",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "0u2P5u6lvoDfwTYjAADbn4",
+      "title": "lovely (with Khalid)",
+      "artists": [
+        "Billie Eilish",
+        "Khalid"
+      ],
+      "album": "lovely (with Khalid)",
+      "len": "3:20",
+      "cover": "8a3f0a3ca7929dea23cd274c",
+      "group": "liked",
+      "category": "indie",
+      "note": "Billie Eilish · 미니멀한 베이스와 몽환적 보컬"
+    },
+    {
+      "id": "0BxLFTINwKifg5szsaON6F",
+      "title": "Seikai",
+      "artists": [
+        "RADWIMPS"
+      ],
+      "album": "Seikai",
+      "len": "5:59",
+      "cover": "7589b5f55e08688643ec63f0",
+      "group": "liked",
+      "category": "jpop",
+      "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    }
+  ],
+  "forgotten": [],
+  "hallOfFame": []
+}

@@ -1,0 +1,6 @@
+app/node_modules/
+app/dist/
+private-backup/
+.DS_Store
+Thumbs.db
+*.log

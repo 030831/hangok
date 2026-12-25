@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#261e14"/>
+      <stop offset="55%" stop-color="#110e0c"/>
+      <stop offset="100%" stop-color="#090807"/>
+    </radialGradient>
+    <radialGradient id="vinyl" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#191817"/>
+      <stop offset="68%" stop-color="#0d0c0b"/>
+      <stop offset="94%" stop-color="#181614"/>
+      <stop offset="100%" stop-color="#090807"/>
+    </radialGradient>
+    <linearGradient id="sheen1" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fff5e0" stop-opacity="0"/>
+      <stop offset="42%" stop-color="#fff5e0" stop-opacity="0.19"/>
+      <stop offset="58%" stop-color="#f0c648" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#fff5e0" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="label" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#f8da72"/>
+      <stop offset="55%" stop-color="#e7b63a"/>
+      <stop offset="100%" stop-color="#a6771f"/>
+    </radialGradient>
+    <linearGradient id="arm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2ece0"/>
+      <stop offset="50%" stop-color="#b8b0a2"/>
+      <stop offset="100%" stop-color="#7c7569"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded dark warm hi-fi plinth backdrop -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#f4efe4" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- Vinyl disc -->
+  <g filter="url(#shadow)">
+    <circle cx="248" cy="260" r="176" fill="url(#vinyl)"/>
+    <circle cx="248" cy="260" r="175" fill="none" stroke="#f4efe4" stroke-opacity="0.14" stroke-width="2"/>
+  </g>
+
+  <!-- Anisotropic reflection wedge -->
+  <path d="M248 260 L122 134 A176 176 0 0 1 206 89 Z" fill="#fff6e6" opacity="0.13"/>
+  <path d="M248 260 L374 386 A176 176 0 0 1 290 431 Z" fill="#f0c648" opacity="0.12"/>
+  <circle cx="248" cy="260" r="174" fill="url(#sheen1)"/>
+
+  <!-- Concentric micro-grooves -->
+  <g fill="none" stroke="#f4efe4" stroke-opacity="0.075" stroke-width="1.2">
+    <circle cx="248" cy="260" r="160"/>
+    <circle cx="248" cy="260" r="147"/>
+    <circle cx="248" cy="260" r="134"/>
+    <circle cx="248" cy="260" r="120"/>
+    <circle cx="248" cy="260" r="106"/>
+    <circle cx="248" cy="260" r="92"/>
+  </g>
+  <circle cx="248" cy="260" r="127" fill="none" stroke="#000000" stroke-opacity="0.48" stroke-width="3"/>
+
+  <!-- Golden warm center label -->
+  <circle cx="248" cy="260" r="64" fill="url(#label)"/>
+  <circle cx="248" cy="260" r="64" fill="none" stroke="#0a0908" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="248" cy="260" r="48" fill="none" stroke="#2c1f08" stroke-opacity="0.24" stroke-width="1.5"/>
+  <circle cx="248" cy="260" r="12" fill="#12100e"/>
+  <circle cx="248" cy="260" r="5" fill="#d9cfc0"/>
+
+  <!-- Minimalist metallic tonearm accent -->
+  <g stroke-linecap="round">
+    <circle cx="404" cy="128" r="24" fill="#1c1916" stroke="#f4efe4" stroke-opacity="0.18" stroke-width="2"/>
+    <circle cx="404" cy="128" r="11" fill="url(#arm)"/>
+    <path d="M404 128 L374 294 L350 326" fill="none" stroke="url(#arm)" stroke-width="9" stroke-linejoin="round"/>
+    <rect x="336" y="316" width="24" height="36" rx="5" transform="rotate(34 348 334)" fill="#24211e" stroke="#f0c648" stroke-opacity="0.65" stroke-width="2"/>
+  </g>
+</svg>
