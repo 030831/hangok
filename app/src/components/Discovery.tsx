@@ -29,23 +29,26 @@ const modes: readonly [Mode, string][] = [
 ];
 const moods: readonly [Mood, string][] = [
   ['all', '전체 무드'],
+  ['classical', '고전 피아노'],
+  ['warm', '발라드 · 가요'],
+  ['energy', '랩 · 록 · J-Rock'],
   ['night', '심야 · 잔잔'],
-  ['focus', '집중 · 몰입'],
-  ['energy', '에너지'],
-  ['warm', '감성 보컬'],
+  ['focus', '집중 · OST'],
 ];
 const SHORT_CAT: Record<string, string> = {
-  rap_rock: '랩·록',
-  score: 'OST',
   ballad: 'K-발라드',
+  classical: '고전 피아노',
+  rap_rock: '랩·록',
+  indie: '외국 팝·인디',
+  score: 'OST',
   jpop: 'J-Rock',
-  jazz: '재즈·피아노',
-  indie: '인디·팝',
+  jazz: '재즈·로파이',
 };
 const neighbours: Record<string, string[]> = {
   rap_rock: ['Witt Lowry', 'grandson', 'Nothing But Thieves', 'The Score', 'Woodkid', 'Ren'],
   score: ['Ólafur Arnalds', 'Hildur Guðnadóttir', 'Lorne Balfe', 'Austin Wintory', 'Kevin Penkin', 'Jo Yeong Wook'],
   ballad: ['정승환', '하동균', '이진성', '이소라', '나얼', '김필'],
+  classical: ['Seong-Jin Cho', 'Yunchan Lim', 'Krystian Zimerman', 'Martha Argerich', 'Lang Lang', 'Yuja Wang'],
   jpop: ['Vaundy', 'Aimer', 'Eve', 'Yorushika', 'BUMP OF CHICKEN', 'milet'],
   jazz: ['Hania Rani', 'Bill Evans', 'Yussef Dayes', 'Uyama Hiroto', 'Hiromi', 'GoGo Penguin'],
   indie: ['Men I Trust', 'The Marías', 'Beach House', 'The Black Skirts', 'M83', 'HYUKOH'],
@@ -90,7 +93,7 @@ export function Discovery({
   const [status, setStatus] = useState('');
   const cats = taste.categories ?? [];
 
-  // Unified real playable track pool: extra Spotify hits + discover (97) + forgotten history gems (12) + unheard piano salon pieces
+  // Unified real playable track pool across all 7 genres (including 28 classical piano masterpieces) + forgotten gems + extra Spotify hits
   const allPool = useMemo(() => {
     const libIds = new Set(tracks.map(t => t.id));
     const forgottenPool: PickTrack[] = (taste.forgotten ?? []).map(t => ({
@@ -100,7 +103,7 @@ export function Discovery({
     }));
     const pianoPool: PickTrack[] = base
       .filter(t => t.group === 'keys' && !libIds.has(t.id))
-      .map(t => ({ ...t, category: 'jazz', source: 'piano' as const, note: '피아노 살롱 추천 명곡' }));
+      .map(t => ({ ...t, category: 'classical', source: 'piano' as const, note: '고전 피아노 · 클래식 명곡' }));
     const seen = new Set<string>();
     const combined: PickTrack[] = [];
     for (const t of [...extra, ...taste.discover, ...forgottenPool, ...pianoPool]) {
@@ -116,7 +119,7 @@ export function Discovery({
     [cat, allPool],
   );
   const batch = useMemo(
-    () => recommend(pool, tracks, profile, mode, hidden, recent, today() + spin, cat === 'all' ? 16 : 10, mood),
+    () => recommend(pool, tracks, profile, mode, hidden, recent, today() + spin, cat === 'all' ? 16 : 11, mood),
     [pool, tracks, profile, mode, hidden, recent, spin, cat, mood],
   );
   const curatedMixes = useMemo(
@@ -124,7 +127,7 @@ export function Discovery({
     [taste, base, tracks, spin],
   );
   const similar = useMemo(
-    () => similarTracks(activeTrack, allPool, tracks, 8),
+    () => similarTracks(activeTrack, allPool, tracks, 10),
     [activeTrack, allPool, tracks],
   );
 
@@ -212,6 +215,50 @@ export function Discovery({
     'grid size-9 shrink-0 place-items-center border border-[var(--border-subtle)] bg-ink/[0.03] text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-ink',
     isSwiss ? 'rounded-[5px]' : 'rounded-full',
   );
+
+  const renderSleeveCard = (
+    t: PickTrack,
+    orderIndex: number,
+    onPlay: () => void,
+    allowHide: boolean,
+  ) => {
+    const isCurrent = current === t.id;
+    const isPlaying = isCurrent && playing;
+    return (
+      <div key={t.id} className="song" data-current={isCurrent} data-playing={isPlaying ? 'true' : undefined}>
+        {isSwiss && (
+          <span className="song-catalog-idx">{String(orderIndex + 1).padStart(2, '0')}</span>
+        )}
+        <button type="button" className="song-start" onClick={onPlay}>
+          <span className="sleeve-wrap">
+            <span className="sleeve-vinyl" aria-hidden><i /></span>
+            <span className="artwork">
+              {t.cover && <img loading="lazy" alt="" src={cover(t, '1e02')} />}
+              <span className="artwork-play">
+                {isPlaying ? <MiniBars /> : <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden />}
+              </span>
+            </span>
+          </span>
+          <span className="song-copy">
+            <b title={headline(t)}>{headline(t)}</b>
+            <span>{t.artists.join(', ')}</span>
+          </span>
+        </button>
+        <div className="song-meta">
+          <span className="genre-chip">{shortLabel(t)}</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span>{t.len}</span>
+            <Heart t={t} className="save-song" />
+          </div>
+        </div>
+        {allowHide && (
+          <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
+            <CircleMinus size={15} aria-hidden />
+          </button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <section aria-label="맞춤 추천" className="discovery min-w-0">
@@ -303,7 +350,7 @@ export function Discovery({
           )}
         >
           <p className="font-semibold">
-            {profile ? `${profile.ids.length.toLocaleString()}곡 · 30초 이상 재생 ${profile.plays.toLocaleString()}회` : '기본 추천은 보관함과 기존 취향 데이터를 참고해요.'}
+            {profile ? `${profile.ids.length.toLocaleString()}곡 · 30초 이상 재생 ${profile.plays.toLocaleString()}회` : '기본 추천은 보관함과 장르 큐레이션 데이터를 참고해요.'}
           </p>
           <p className="mt-1 text-[var(--muted)]">
             Spotify 확장 스트리밍 기록 ZIP을 선택하면 이 브라우저에 곡 ID와 아티스트별 집계만 저장해요. 원본 파일은 업로드하지 않아요.
@@ -331,14 +378,13 @@ export function Discovery({
       {mode !== 'mix' && (
         <p className="mb-2.5 text-[12px] text-[var(--muted)]">
           {mode === 'gems'
-            ? '보관함에 아직 없는 청취 기록 숨은 곡과 새로운 결의 곡을 우선으로 골랐어요.'
+            ? '보관함에 아직 없는 숨은 명곡과 새로운 결의 곡을 우선으로 골랐어요.'
             : `${profile ? '청취 기록과 보관함' : '보관함'}에 없는 ${mode === 'new' ? '곡' : '아티스트'}만 표시해요.${!profile ? ' 내 청취 기록에서 ZIP을 추가할 수 있어요.' : ''}`}
         </p>
       )}
 
       {first ? (
         <article className="spotlight" data-genre={first.category || 'ballad'}>
-          {/* Top Metadata & Pager Strip */}
           <div className="spotlight-top">
             <div className="spotlight-kicker">
               <Disc3 size={14} className={isFirstPlaying ? 'animate-turn' : undefined} aria-hidden />
@@ -356,7 +402,6 @@ export function Discovery({
             )}
           </div>
 
-          {/* Balanced 2-column Editorial Spread with Smooth Motion Choreography */}
           <div className="spotlight-body">
             <div className="sleeve-copy">
               <AnimatePresence mode="wait" initial={false}>
@@ -452,20 +497,18 @@ export function Discovery({
           const i = (index + offset + 1) % batch.length;
           if (i === index) return null;
           const t = batch[i];
+          if (!rows) {
+            return renderSleeveCard(t, offset, () => start(i), true);
+          }
           const isCurrent = current === t.id;
           const isPlaying = isCurrent && playing;
           const cardPos = offset <= index ? offset + 1 : offset;
           return (
             <div key={t.id} className="song" data-current={isCurrent}>
-              {!rows && isSwiss && (
-                <span className="song-catalog-idx">{String(offset + 1).padStart(2, '0')}</span>
-              )}
               <button type="button" className="song-start" onClick={() => start(i)}>
-                {rows && (
-                  <span className={cn('hidden w-6 shrink-0 font-mono text-[11px] tabular-nums sm:inline', isCurrent ? 'text-accent font-semibold' : 'text-[var(--faint)]')}>
-                    {String(cardPos).padStart(2, '0')}
-                  </span>
-                )}
+                <span className={cn('hidden w-6 shrink-0 font-mono text-[11px] tabular-nums sm:inline', isCurrent ? 'text-accent font-semibold' : 'text-[var(--faint)]')}>
+                  {String(cardPos).padStart(2, '0')}
+                </span>
                 <span className="artwork">
                   {t.cover && <img loading="lazy" alt="" src={cover(t, '1e02')} />}
                   <span className="artwork-play">
@@ -476,114 +519,79 @@ export function Discovery({
                   <b title={headline(t)}>{headline(t)}</b>
                   <span>{t.artists.join(', ')}</span>
                 </span>
-                {rows && (
-                  <span className="hidden items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--faint)] md:flex">
-                    {label(t) && (
-                      <span className={cn('border border-[var(--border-subtle)] px-2 py-0.5 font-sans text-[11px] text-[var(--muted)]', isSwiss ? 'rounded-[4px]' : 'rounded-full')}>
-                        {label(t)}
-                      </span>
-                    )}
-                    <span className="w-10 text-right">{t.len}</span>
-                  </span>
-                )}
+                <span className="hidden items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--faint)] md:flex">
+                  {label(t) && (
+                    <span className={cn('border border-[var(--border-subtle)] px-2 py-0.5 font-sans text-[11px] text-[var(--muted)]', isSwiss ? 'rounded-[4px]' : 'rounded-full')}>
+                      {label(t)}
+                    </span>
+                  )}
+                  <span className="w-10 text-right">{t.len}</span>
+                </span>
               </button>
-              {rows ? (
-                <>
-                  <Heart t={t} className="save-song size-9 shrink-0" />
-                  <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
-                    <CircleMinus size={16} aria-hidden />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="song-meta">
-                    <span className="truncate">{shortLabel(t)} · {t.len}</span>
-                    <Heart t={t} className="save-song" />
-                  </div>
-                  <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
-                    <CircleMinus size={15} aria-hidden />
-                  </button>
-                </>
-              )}
+              <Heart t={t} className="save-song size-9 shrink-0" />
+              <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
+                <CircleMinus size={16} aria-hidden />
+              </button>
             </div>
           );
         })}
       </motion.div>
 
-      {/* Section A: Curated Theme Mix Capsules */}
+      {/* Section A: Curated Theme Mixes — Full Large Square 2x2 Album Mosaics matching 이어 듣기 scale */}
       {curatedMixes.length > 0 && (
-        <section aria-label="오늘의 테마 믹스" className="mt-8 border-t border-[var(--border-subtle)] pt-5">
+        <section aria-label="오늘의 테마 믹스" className="mt-9 border-t border-[var(--border-subtle)] pt-5">
           <div className="mb-3.5 flex items-baseline justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-sans text-[1.18rem] font-bold tracking-[-0.025em] text-ink">
+            <h2 className="flex items-center gap-2 font-sans text-[1.2rem] font-bold tracking-[-0.025em] text-ink">
               <Sparkles className="size-4 text-accent" aria-hidden />
               오늘의 테마 믹스
             </h2>
             <span className="text-[12px] text-[var(--muted)]">클릭하면 바로 재생돼요</span>
           </div>
-          <div className="grid gap-3.5 sm:grid-cols-2 @[60rem]:grid-cols-4">
+          <div className="mix-grid">
             {curatedMixes.map(mix => (
               <button
                 key={mix.id}
                 type="button"
                 onClick={() => { play(mix.tracks, 0, mix.title); setView('play'); }}
                 className={cn(
-                  'mix-capsule group relative flex min-h-[156px] flex-col justify-between overflow-hidden border p-4 text-left transition-all duration-200 hover:-translate-y-0.5',
+                  'mix-card group relative flex flex-col text-left transition-transform duration-200 hover:-translate-y-1',
                   isSwiss
-                    ? 'rounded-[6px] border-[var(--border-strong)] bg-surface-2 pl-5 hover:border-ink'
-                    : 'rounded-[16px] border-[var(--border-subtle)] bg-surface hover:border-[var(--border-strong)]',
+                    ? 'rounded-[6px] border border-[var(--border-strong)] bg-surface-2 p-2.5'
+                    : 'rounded-[14px] border border-[var(--border-subtle)] bg-surface/85 p-2.5 hover:border-[var(--border-strong)]',
                 )}
-                style={isSwiss ? undefined : {
-                  background: `radial-gradient(85% 95% at 100% 100%, color-mix(in srgb, ${mix.genreTint} 54%, transparent), transparent 72%), var(--surface)`,
-                }}
               >
-                {isSwiss && <i aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: mix.genreTint }} />}
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10.5px] tabular-nums text-[var(--faint)]">{mix.tracks.length}곡</span>
-                    <span
-                      className={cn(
-                        'grid size-7 place-items-center bg-accent opacity-85 transition-transform duration-200 group-hover:scale-105 group-hover:opacity-100',
-                        isSwiss ? 'rounded-[4px] text-white' : 'rounded-full text-room',
-                      )}
-                    >
-                      <Play className="size-3 translate-x-px fill-current" aria-hidden />
-                    </span>
-                  </div>
-                  <h3 className="mt-2 font-sans text-[15px] font-bold leading-snug tracking-[-0.02em] text-ink transition-colors group-hover:text-accent">
-                    {mix.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--muted)]">{mix.subtitle}</p>
-                </div>
-                {mix.covers.length > 0 && (
-                  <div className="mt-3.5 flex items-end -space-x-4">
-                    {mix.covers.map((tr, ci) => (
-                      <span
-                        key={tr.id}
-                        className={cn(
-                          'size-11 overflow-hidden bg-ink/10 shadow-md ring-1 transition-transform duration-300 ease-soft',
-                          isSwiss ? 'rounded-[2px] ring-black/15' : 'rounded-[5px] ring-white/15',
-                          ci === 0 && '-rotate-6 group-hover:-translate-x-1 group-hover:-rotate-12',
-                          ci === 1 && 'z-10 -translate-y-0.5 group-hover:-translate-y-1.5',
-                          ci === 2 && 'rotate-6 group-hover:translate-x-1 group-hover:rotate-12',
-                        )}
-                      >
-                        <img src={cover(tr, '4851')} alt="" loading="lazy" className="size-full object-cover" />
-                      </span>
+                <span className="mix-mosaic relative block aspect-square w-full overflow-hidden">
+                  <span className="grid size-full grid-cols-2 grid-rows-2 gap-[2px] bg-black/30">
+                    {mix.covers.slice(0, 4).map(tr => (
+                      <img key={tr.id} src={cover(tr, '1e02')} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.04]" />
                     ))}
-                  </div>
-                )}
+                  </span>
+                  <span className="mix-mosaic-badge">{mix.tracks.length}곡</span>
+                  <span
+                    className={cn(
+                      'mix-mosaic-play grid size-10 place-items-center bg-accent shadow-lg transition-transform duration-200 group-hover:scale-105',
+                      isSwiss ? 'rounded-[5px] text-white' : 'rounded-full text-room',
+                    )}
+                  >
+                    <Play className="size-4 translate-x-px fill-current" aria-hidden />
+                  </span>
+                </span>
+                <span className="mt-2.5 block truncate text-[14.5px] font-bold leading-snug tracking-[-0.02em] text-ink transition-colors group-hover:text-accent">
+                  {mix.title}
+                </span>
+                <span className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-[var(--muted)]">{mix.subtitle}</span>
               </button>
             ))}
           </div>
         </section>
       )}
 
-      {/* Section B: Live Now-Playing Radio / Similar Picks */}
+      {/* Section B: Live Now-Playing Radio — Exact Same Large LP-Sleeve Grid (.covers) as 이어 듣기 */}
       {activeTrack && similar.length > 0 && (
-        <section aria-label="지금 듣는 곡과 비슷한 결" className="mt-8 border-t border-[var(--border-subtle)] pt-5">
+        <section aria-label="지금 듣는 곡과 비슷한 결" className="mt-9 border-t border-[var(--border-subtle)] pt-5">
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="flex items-center gap-2 font-sans text-[1.18rem] font-bold tracking-[-0.025em] text-ink">
+              <h2 className="flex items-center gap-2 font-sans text-[1.2rem] font-bold tracking-[-0.025em] text-ink">
                 <Radio className="size-4 text-accent" aria-hidden />
                 <span className="truncate">지금 듣는 곡과 비슷한 결</span>
               </h2>
@@ -602,42 +610,22 @@ export function Discovery({
               <Play className="size-3 fill-current" aria-hidden />라디오 재생
             </button>
           </div>
-          <div className="-mx-2 flex snap-x gap-4 overflow-x-auto px-2 pb-1.5 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {similar.map((t, idx) => {
-              const isCurrent = current === t.id;
-              const isPlaying = isCurrent && playing;
-              return (
-                <div key={t.id} className="song group relative w-[8.25rem] shrink-0 snap-start sm:w-[9.5rem]" data-current={isCurrent}>
-                  <button
-                    type="button"
-                    onClick={() => (isCurrent ? toggle() : play(similar, idx, `${headline(activeTrack)} 라디오`))}
-                    className="song-start"
-                  >
-                    <span className="artwork">
-                      {t.cover && <img loading="lazy" alt="" src={cover(t, '1e02')} />}
-                      <span className="artwork-play">
-                        {isPlaying ? <MiniBars /> : <Play size={15} fill="currentColor" className="translate-x-px" aria-hidden />}
-                      </span>
-                    </span>
-                    <span className="song-copy mt-2">
-                      <b title={headline(t)}>{headline(t)}</b>
-                      <span>{t.artists.join(', ')}</span>
-                    </span>
-                  </button>
-                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums text-[var(--faint)]">
-                    <span className="truncate">{shortLabel(t)} · {t.len}</span>
-                    <Heart t={t} className="size-6 -mr-1" />
-                  </div>
-                </div>
-              );
-            })}
+          <div className="covers">
+            {similar.slice(0, 5).map((t, idx) =>
+              renderSleeveCard(
+                t,
+                idx,
+                () => (current === t.id ? toggle() : play(similar, idx, `${headline(activeTrack)} 라디오`)),
+                false,
+              ),
+            )}
           </div>
         </section>
       )}
 
       {/* Seamless Interactive 3D Vortex Random Dive Portal */}
       {vortexOn && (
-        <section aria-label="블랙홀 랜덤 다이브" className="vortex-showcase mt-8">
+        <section aria-label="블랙홀 랜덤 다이브" className="vortex-showcase mt-9">
           <div className="vortex-copy grid gap-2.5">
             <h3 className="type-display text-[clamp(1.35rem,2.4cqw,1.8rem)] leading-tight text-ink">우연한 한 곡으로 빠져들기</h3>
             <p className="max-w-[38ch] text-[13.5px] leading-relaxed text-[var(--muted)]">

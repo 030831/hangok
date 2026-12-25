@@ -539,6 +539,7 @@ function Hit({ list, k }: { list: Track[]; k: number }) {
 
 const GENRE_STOCK: Record<string, string> = {
   ballad: '#7c4630',
+  classical: '#5e4934',
   score: '#2a4c62',
   indie: '#603152',
   rap_rock: '#612d2d',
@@ -564,7 +565,11 @@ function Finder({ taste }: { taste: TasteData | null }) {
   // Localized Korean quick suggestion chips derived directly from the user's library top artists
   const quickChips = useMemo(() => {
     const names = topArtists.map(([name]) => name).filter(name => name !== '피아노 살롱');
-    if (!names.includes('피아노')) names.push('피아노');
+    const defaults = ['피아노', '베토벤', '쇼팽', 'NF', '박효신', 'ZUTOMAYO'];
+    for (const d of defaults) {
+      if (names.length >= 6) break;
+      if (!names.includes(d)) names.push(d);
+    }
     return names.slice(0, 6);
   }, [topArtists]);
 

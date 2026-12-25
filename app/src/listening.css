@@ -267,6 +267,7 @@
 
 /* Genre stock tints for Spotlight & Search Genre cards */
 [data-genre="ballad"] { --stock: #7c4630; }
+[data-genre="classical"] { --stock: #5e4934; }
 [data-genre="score"] { --stock: #2a4c62; }
 [data-genre="indie"] { --stock: #603152; }
 [data-genre="rap_rock"] { --stock: #612d2d; }
@@ -656,24 +657,50 @@
   background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
 }
 
-/* ───────── Frameless Gallery Record Sleeves (no SaaS card boxes!) ───────── */
+/* ───────── Collectible LP-Sleeve Gallery Cards (used by 이어 듣기 & 지금 듣는 곡과 비슷한 결) ───────── */
 .covers {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(16px, 2cqw, 24px) clamp(14px, 1.7cqw, 22px);
+  gap: clamp(14px, 1.6cqw, 20px);
 }
 .covers .song {
   position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 0;
-  border: none;
-  background: transparent;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  box-shadow: 0 12px 28px -18px rgb(0 0 0 / 0.65);
+  transition: transform 0.24s cubic-bezier(0.2, 0.75, 0.2, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s ease;
 }
+[data-look="swiss"] .covers .song {
+  border-radius: 6px;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: 0 8px 20px -16px rgb(21 20 18 / 0.22);
+}
+.covers .song:hover,
+.covers .song:focus-within {
+  transform: translateY(-4px);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: 0 22px 40px -20px rgb(0 0 0 / 0.8);
+}
+[data-look="swiss"] .covers .song:hover,
+[data-look="swiss"] .covers .song:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 16px 28px -18px rgb(21 20 18 / 0.32);
+}
+.covers .song[data-current="true"] {
+  border-color: color-mix(in srgb, var(--ui-accent) 68%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 8%, var(--surface));
+}
+
 .song-catalog-idx {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: 5px;
   font-family: var(--font-mono);
   font-size: 9.5px;
   line-height: 1.1;
@@ -691,53 +718,73 @@
   display: block;
   text-align: left;
 }
+.sleeve-wrap {
+  position: relative;
+  display: block;
+  padding-top: 4px;
+}
+.sleeve-vinyl {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #0b0b0c 0 1.4px, #1d1c1b 1.4px 2.8px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 14px rgb(0 0 0 / 0.5);
+  transform: translateY(0);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.2, 0.75, 0.2, 1), opacity 0.22s ease;
+  pointer-events: none;
+}
+.sleeve-vinyl i {
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #111 0 18%, var(--ui-accent) 20% 100%);
+}
+.covers .song:hover .sleeve-vinyl,
+.covers .song:focus-within .sleeve-vinyl,
+.covers .song[data-current="true"] .sleeve-vinyl {
+  transform: translateY(-10px);
+  opacity: 0.96;
+}
 .artwork {
   position: relative;
+  z-index: 2;
   display: block;
   overflow: hidden;
   aspect-ratio: 1;
   background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-radius: 8px;
-  box-shadow: 0 12px 26px -14px rgb(0 0 0 / 0.58), inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  transition: transform 0.26s cubic-bezier(0.2, 0.75, 0.2, 1), box-shadow 0.26s ease;
+  box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.62), inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 [data-look="swiss"] .artwork {
-  border-radius: 2px;
-  box-shadow: 0 10px 22px -14px rgb(21 20 18 / 0.28), inset 0 0 0 1px rgb(21 20 18 / 0.1);
-}
-.covers .song:hover .artwork,
-.covers .song:focus-within .artwork {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 36px -16px rgb(0 0 0 / 0.68), inset 0 0 0 1px var(--border-strong);
-}
-[data-look="swiss"] .covers .song:hover .artwork,
-[data-look="swiss"] .covers .song:focus-within .artwork {
-  box-shadow: 0 16px 28px -14px rgb(21 20 18 / 0.34), inset 0 0 0 1px var(--ink);
-}
-.covers .song[data-current="true"] .artwork {
-  box-shadow: 0 0 0 2px var(--ui-accent), 0 18px 34px -16px rgb(0 0 0 / 0.7);
+  border-radius: 3px;
+  box-shadow: 0 8px 18px -12px rgb(21 20 18 / 0.28), inset 0 0 0 1px rgb(21 20 18 / 0.12);
 }
 .artwork::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(125deg, rgb(255 255 255 / 0.16) 0%, transparent 42%);
-  transition: opacity 0.25s ease;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.24) 0%, transparent 1.4%, rgb(0 0 0 / 0.18) 2.2%, rgb(255 255 255 / 0.12) 3%, transparent 4.2%),
+    linear-gradient(135deg, rgb(255 255 255 / 0.14) 0%, transparent 44%);
 }
-.song:hover .artwork::after { opacity: 1; }
 .artwork img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.4s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
-.song-start:hover .artwork img { transform: scale(1.03); }
+.song-start:hover .artwork img { transform: scale(1.035); }
 .artwork-play {
   position: absolute;
   right: 9px;
   bottom: 9px;
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 38px;
@@ -779,12 +826,12 @@
 }
 .song-copy b {
   font-weight: 650;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.35;
   color: var(--ink);
 }
 .song-copy > span {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
   font-size: 12.5px;
   line-height: 1.35;
 }
@@ -792,18 +839,34 @@
   color: var(--ui-accent);
 }
 .covers .song-copy {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 .covers .song-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
+}
+.genre-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .covers .save-song {
   width: 26px;
@@ -825,16 +888,50 @@
 }
 .covers .skip-song {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
   background: rgb(12 10 9 / 0.72);
   color: #fff;
 }
 [data-look="swiss"] .covers .skip-song {
-  top: 26px;
+  top: 34px;
 }
 @media (hover: hover) {
   .covers .song:not(:hover, :focus-within) .skip-song { opacity: 0; }
+}
+
+/* ───────── Large Square 2x2 Album Mosaic Mix Grid (matches 이어 듣기 cover scale) ───────── */
+.mix-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6cqw, 20px);
+}
+.mix-mosaic {
+  border-radius: 8px;
+  box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.62), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+[data-look="swiss"] .mix-mosaic {
+  border-radius: 3px;
+  box-shadow: 0 8px 18px -12px rgb(21 20 18 / 0.25), inset 0 0 0 1px rgb(21 20 18 / 0.12);
+}
+.mix-mosaic-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(10 8 7 / 0.76);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mix-mosaic-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
 }
 
 /* List View Rows */
@@ -947,6 +1044,7 @@
 /* Responsive Discovery Breakpoints */
 @container discovery (max-width: 850px) {
   .covers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .spotlight-body { grid-template-columns: minmax(0, 1fr) minmax(190px, 0.78fr); }
   .jacket { width: min(100%, 200px); }
   .mode-switch button { padding: 0 10px; }
@@ -1025,8 +1123,10 @@
   .browse { gap: 4px; }
   .browse button { width: 34px; height: 34px; }
   .browse span { min-width: 44px; font-size: 11px; }
-  .covers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
-  [data-look="swiss"] .covers .skip-song { top: 24px; }
+  .covers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .covers .song { padding: 8px; }
+  .mix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  [data-look="swiss"] .covers .skip-song { top: 30px; }
   .shelf-title { gap: 6px; margin: 18px 0 12px; }
   .shelf-title h2 { font-size: 18px; }
 }

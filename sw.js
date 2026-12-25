@@ -1,7 +1,7 @@
 /* Service Worker for 한 곡 (PWA).
    Caches the app shell, hashed bundles, track catalogue, and album cover art so the installed app
    launches instantly on phones and laptops, while never interfering with Spotify OAuth or playback APIs. */
-const SHELL = 'hangok-shell-v21';
+const SHELL = 'hangok-shell-v22';
 const ART = 'hangok-art-v4';
 const MAX_ART = 240;
 

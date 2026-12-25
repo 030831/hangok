@@ -49,7 +49,7 @@ test('daily mixes cover several genres and rotate away from the last batch', () 
 });
 
 test('mood filters, gems mode, similarTracks, and curated mixes produce diverse results', () => {
-  for (const mood of ['night', 'focus', 'energy', 'warm']) {
+  for (const mood of ['classical', 'night', 'focus', 'energy', 'warm']) {
     const res = recommend(pool, library, null, 'mix', [], [], 42, 12, mood);
     assert.ok(res.length >= 8, `mood ${mood} should return at least 8 tracks`);
     assert.ok(res.every(t => matchesMood(t, mood)), `all tracks should match mood ${mood}`);
@@ -70,15 +70,17 @@ test('mood filters, gems mode, similarTracks, and curated mixes produce diverse 
   assert.ok(gems.every(t => !libIds.has(t.id)), 'gems mode excludes tracks already in library');
   assert.ok(gems.some(t => t.source === 'forgotten'), 'gems mode surfaces forgotten history gems');
 
-  const sim = similarTracks(library[0], pool, library, 8);
-  assert.equal(sim.length, 8);
+  const sim = similarTracks(library[0], pool, library, 10);
+  assert.equal(sim.length, 10);
   assert.ok(sim.every(t => t.id !== library[0].id));
   assert.ok(new Set(sim.map(t => t.cover)).size >= 7, 'similarTracks avoids duplicate album covers');
 
   const mixes = buildCuratedMixes(pool, forgotten, library, library, 99);
   assert.equal(mixes.length, 4);
+  assert.ok(mixes.some(m => m.id === 'classical-piano'), 'includes dedicated classical piano mix');
   for (const m of mixes) {
     assert.ok(m.tracks.length >= 6);
+    assert.equal(m.covers.length, 4, `curated mix ${m.id} has 4 covers for 2x2 mosaic`);
     assert.equal(new Set(m.covers.map(c => c.cover)).size, m.covers.length, 'curated mix covers are distinct');
   }
 });

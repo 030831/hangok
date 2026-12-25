@@ -1,19 +1,29 @@
 {
   "categories": [
     {
+      "id": "ballad",
+      "label": "K-발라드 · 가요",
+      "desc": "박효신 · 성시경 · 김동률 · 로이킴 · 양다일 · 다비치 · 노을 · 엠씨더맥스"
+    },
+    {
+      "id": "classical",
+      "label": "고전 피아노 · 클래식",
+      "desc": "드뷔시 달빛 · 쇼팽 에튀드 추격 · 베토벤 월광 · 비발디 사계 · 리스트 · 라흐마니노프"
+    },
+    {
       "id": "rap_rock",
       "label": "시네마틱 랩 · 록",
       "desc": "NF · Eminem · Linkin Park · Twenty One Pilots · Imagine Dragons"
     },
     {
-      "id": "score",
-      "label": "영화 · 게임 OST",
-      "desc": "루드비히 요란손 · 한스 짐머 · 히사이시 조 · Max Richter · 명조"
+      "id": "indie",
+      "label": "외국 노래 · 팝 · 인디",
+      "desc": "Radiohead · Coldplay · The Weeknd · Billie Eilish · Cigarettes After Sex"
     },
     {
-      "id": "ballad",
-      "label": "K-발라드 · 소울",
-      "desc": "박효신 · 양다일 · 로이킴 · 김동률 · 성시경 · 다비치 · 노을 · 엠씨더맥스"
+      "id": "score",
+      "label": "영화 · 게임 OST",
+      "desc": "한스 짐머 · 루드비히 요란손 · 히사이시 조 · Max Richter · 명조"
     },
     {
       "id": "jpop",
@@ -22,13 +32,8 @@
     },
     {
       "id": "jazz",
-      "label": "재즈 · 피아노 · 로파이",
-      "desc": "Nujabes · 류이치 사카모토 · Laufey · Chet Baker LP 명반"
-    },
-    {
-      "id": "indie",
-      "label": "인디 · 팝 · 드림팝",
-      "desc": "Radiohead · Coldplay · Cigarettes After Sex · The Weeknd · Billie Eilish"
+      "label": "재즈 · 로파이",
+      "desc": "Chet Baker · Laufey · Nujabes · 류이치 사카모토"
     }
   ],
   "discover": [
@@ -1322,6 +1327,444 @@
       "group": "liked",
       "category": "jpop",
       "note": "세련된 리듬과 멜로디의 J-Rock · J-Pop"
+    },
+    {
+      "id": "630zE7N1xPxdK2Zz4S3rPA",
+      "title": "Piano Sonata No. 14 in C-Sharp Minor, Op. 27 No. 2 \"Moonlight Sonata\": I. Adagio sostenuto",
+      "artists": [
+        "Ludwig van Beethoven",
+        "Daniel Barenboim"
+      ],
+      "album": "Beethoven: The Piano Sonatas",
+      "len": "6:43",
+      "cover": "4daef82bc7d98c7b62298449",
+      "group": "keys",
+      "alt": "월광 · 1악장",
+      "category": "classical",
+      "note": "베토벤의 강렬한 드라마와 서정이 살아있는 피아노 소나타"
+    },
+    {
+      "id": "2OQzVmgl8WoNEYDdOLSEOf",
+      "title": "Piano Sonata No. 14 in C-Sharp Minor, Op. 27 No. 2 \"Moonlight Sonata\": III. Presto agitato",
+      "artists": [
+        "Ludwig van Beethoven",
+        "Daniel Barenboim"
+      ],
+      "album": "Beethoven: The Piano Sonatas",
+      "len": "7:41",
+      "cover": "4daef82bc7d98c7b62298449",
+      "group": "keys",
+      "alt": "월광 · 3악장",
+      "category": "classical",
+      "note": "베토벤의 강렬한 드라마와 서정이 살아있는 피아노 소나타"
+    },
+    {
+      "id": "3aflqY3isjShFUHoiS1QbR",
+      "title": "Suite bergamasque, CD 82: III. Clair de lune",
+      "artists": [
+        "Claude Debussy",
+        "조성진"
+      ],
+      "album": "Debussy",
+      "len": "5:30",
+      "cover": "f1a7e86865d1440fc5786ca7",
+      "group": "keys",
+      "alt": "달빛",
+      "category": "classical",
+      "note": "투명한 인상주의 색채가 흐르는 드뷔시 피아노 명곡"
+    },
+    {
+      "id": "2Hnurh1BcigGbCGFOb4Uid",
+      "title": "La campanella in G-Sharp Minor (From \"Grandes études de Paganini\", S. 141/3)",
+      "artists": [
+        "Franz Liszt",
+        "Lang Lang"
+      ],
+      "album": "Liszt - My Piano Hero",
+      "len": "4:47",
+      "cover": "dc7e831d880de1c90d621379",
+      "group": "keys",
+      "alt": "라 캄파넬라",
+      "category": "classical",
+      "note": "화려한 비르투오소 기교와 깊은 울림의 리스트 명곡"
+    },
+    {
+      "id": "72UfBZxvzmq7mCJncIzHJS",
+      "title": "12 Etudes, Op. 10: No. 4 in C-Sharp Minor \"Torrent\"",
+      "artists": [
+        "Frédéric Chopin",
+        "Yunchan Lim"
+      ],
+      "album": "Chopin: Études, Opp. 10 & 25",
+      "len": "1:54",
+      "cover": "f13457a56d689e68f2efb3d2",
+      "group": "keys",
+      "alt": "추격",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "0AMX4PZEVffwEnSvwWm7mC",
+      "title": "The Four Seasons: Winter, Violin Concerto in F Minor, RV 297, Op. 8 No. 4: I. Allegro non molto",
+      "artists": [
+        "Antonio Vivaldi",
+        "Janine Jansen",
+        "Candida Thompson",
+        "Henk Rubingh",
+        "Julian Rachlin",
+        "Maarten Jansen",
+        "Stacey Watton",
+        "Liz Kenny",
+        "Jan Jansen"
+      ],
+      "album": "Vivaldi: The Four Seasons",
+      "len": "3:00",
+      "cover": "77cfe638312f8f3df0e191ec",
+      "group": "keys",
+      "alt": "사계 · 겨울",
+      "category": "classical",
+      "note": "생동감 넘치는 바로크 현악의 정수, 비발디 사계"
+    },
+    {
+      "id": "6Xj84gVNtBWICbnfiC6O1C",
+      "title": "12 Etudes, Op. 25: No. 11 in A Minor \"Winter Wind\"",
+      "artists": [
+        "Frédéric Chopin",
+        "Yunchan Lim"
+      ],
+      "album": "Chopin: Études, Opp. 10 & 25",
+      "len": "3:26",
+      "cover": "f13457a56d689e68f2efb3d2",
+      "group": "keys",
+      "alt": "겨울바람",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "2TDbO42FkShXZI55HghNOo",
+      "title": "12 Etudes, Op. 10: No. 12 in C Minor \"Revolutionary\"",
+      "artists": [
+        "Frédéric Chopin",
+        "Yunchan Lim"
+      ],
+      "album": "Chopin: Études, Opp. 10 & 25",
+      "len": "2:34",
+      "cover": "f13457a56d689e68f2efb3d2",
+      "group": "keys",
+      "alt": "혁명",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "0IXXzX0EOyBDJGSBhRYhYl",
+      "title": "12 Etudes, Op. 10: No. 3 in E Major \"Tristesse\"",
+      "artists": [
+        "Frédéric Chopin",
+        "Yunchan Lim"
+      ],
+      "album": "Chopin: Études, Opp. 10 & 25",
+      "len": "4:14",
+      "cover": "f13457a56d689e68f2efb3d2",
+      "group": "keys",
+      "alt": "이별의 곡",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "5XrP0ABgYwckt2mfcHDi1w",
+      "title": "Fantaisie-Impromptu in C-Sharp Minor, Op. 66",
+      "artists": [
+        "Frédéric Chopin",
+        "YUNDI"
+      ],
+      "album": "Chopin: Recital",
+      "len": "4:58",
+      "cover": "9bf6e414a1fde104fc06c499",
+      "group": "keys",
+      "alt": "환상즉흥곡",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "7pLC3L3hscXCEA5iCKY4EN",
+      "title": "Ballade No. 1 in G Minor, Op. 23",
+      "artists": [
+        "Frédéric Chopin",
+        "조성진"
+      ],
+      "album": "Chopin: Piano Concerto No. 1; Ballades (Deluxe)",
+      "len": "10:05",
+      "cover": "298a7b8b4d38f849482a96f5",
+      "group": "keys",
+      "alt": "발라드 1번",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "4xt4W0JcZrLzLuFLm3w5AB",
+      "title": "Nocturnes, Op. 9: No. 2 in E-Flat Major. Andante",
+      "artists": [
+        "Frédéric Chopin",
+        "Arthur Rubinstein"
+      ],
+      "album": "Chopin: Nocturnes - Sony Classical Originals",
+      "len": "4:26",
+      "cover": "b071f86f2b752f9cf2532a98",
+      "group": "keys",
+      "alt": "녹턴 Op.9 No.2",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "6ZTdJYY1QHE3HfIBTVh5v8",
+      "title": "Scherzo No. 2 in B Flat Minor, Op. 31",
+      "artists": [
+        "Frédéric Chopin",
+        "조성진"
+      ],
+      "album": "Chopin: Piano Concerto No. 2; Scherzi",
+      "len": "9:46",
+      "cover": "60f4b707e7f0ea884ddc8ae4",
+      "group": "keys",
+      "alt": "스케르초 2번",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "66s0mwci5D9t5ADn4t7DNJ",
+      "title": "Polonaise No. 6 in A-Flat Major, Op. 53 \"Heroic\"",
+      "artists": [
+        "Frédéric Chopin",
+        "Rafal Blechacz"
+      ],
+      "album": "Chopin: Polonaises",
+      "len": "6:26",
+      "cover": "302dc0db09f2c59e61a4a684",
+      "group": "keys",
+      "alt": "영웅 폴로네이즈",
+      "category": "classical",
+      "note": "섬세한 터치와 기교가 어우러진 쇼팽 피아노 걸작"
+    },
+    {
+      "id": "2u9VGZmVz7Rm01SfDgzcfA",
+      "title": "Liebestraum No. 3 in A-Flat Major, S. 541 / 3",
+      "artists": [
+        "Franz Liszt",
+        "Lang Lang"
+      ],
+      "album": "Liszt - My Piano Hero",
+      "len": "4:53",
+      "cover": "dc7e831d880de1c90d621379",
+      "group": "keys",
+      "alt": "사랑의 꿈 3번",
+      "category": "classical",
+      "note": "화려한 비르투오소 기교와 깊은 울림의 리스트 명곡"
+    },
+    {
+      "id": "1dRZqxMAk5sEPgPTVf9KdR",
+      "title": "Hungarian Rhapsody No. 2 in C Sharp Minor, S.244/2 (Arr. Horowitz)",
+      "artists": [
+        "Franz Liszt",
+        "Lang Lang"
+      ],
+      "album": "Memory",
+      "len": "9:03",
+      "cover": "ec99980e2d59c01dbf32b3c2",
+      "group": "keys",
+      "alt": "헝가리 광시곡 2번",
+      "category": "classical",
+      "note": "화려한 비르투오소 기교와 깊은 울림의 리스트 명곡"
+    },
+    {
+      "id": "2se5QqNHPODeXI9xRr6z25",
+      "title": "Transcendental Etudes, S. 139: No. 4, Mazeppa - Live",
+      "artists": [
+        "Franz Liszt",
+        "Yunchan Lim"
+      ],
+      "album": "Live from The Cliburn - Liszt: Transcendental Etudes",
+      "len": "7:36",
+      "cover": "8e22024c7fee738903fdb5c1",
+      "group": "keys",
+      "alt": "마제파",
+      "category": "classical",
+      "note": "화려한 비르투오소 기교와 깊은 울림의 리스트 명곡"
+    },
+    {
+      "id": "57tneVmaxgJFM5zy5sWUVK",
+      "title": "12 Lieder von Schubert, S. 558: No. 4, Erlkönig, D. 328",
+      "artists": [
+        "Franz Liszt",
+        "Evgeny Kissin"
+      ],
+      "album": "Kissin Plays Liszt",
+      "len": "4:08",
+      "cover": "42cccb6cb01c744cfc920a14",
+      "group": "keys",
+      "alt": "마왕",
+      "category": "classical",
+      "note": "화려한 비르투오소 기교와 깊은 울림의 리스트 명곡"
+    },
+    {
+      "id": "0HXkeWXAYYPoR0wml4gtgu",
+      "title": "Piano Sonata No. 8 in C Minor, Op. 13 \"Pathétique\": II. Adagio cantabile",
+      "artists": [
+        "Ludwig van Beethoven",
+        "Daniel Barenboim"
+      ],
+      "album": "Beethoven: The Piano Sonatas",
+      "len": "5:20",
+      "cover": "4daef82bc7d98c7b62298449",
+      "group": "keys",
+      "alt": "비창 · 2악장",
+      "category": "classical",
+      "note": "베토벤의 강렬한 드라마와 서정이 살아있는 피아노 소나타"
+    },
+    {
+      "id": "703iyFFCGrfBxVIFQ1MZ7O",
+      "title": "Piano Sonata No. 17 in D Minor, Op. 31 No. 2 \"The Tempest\": III. Allegretto",
+      "artists": [
+        "Ludwig van Beethoven",
+        "Daniel Barenboim"
+      ],
+      "album": "Beethoven: The Piano Sonatas",
+      "len": "6:57",
+      "cover": "4daef82bc7d98c7b62298449",
+      "group": "keys",
+      "alt": "템페스트 · 3악장",
+      "category": "classical",
+      "note": "베토벤의 강렬한 드라마와 서정이 살아있는 피아노 소나타"
+    },
+    {
+      "id": "77ZoOb4JI4dKSAHGTOCu7A",
+      "title": "Piano Sonata No. 23 in F Minor, Op. 57 \"Appassionata\": III. Allegro ma non troppo",
+      "artists": [
+        "Ludwig van Beethoven",
+        "Daniel Barenboim"
+      ],
+      "album": "Beethoven: The Piano Sonatas",
+      "len": "8:19",
+      "cover": "4daef82bc7d98c7b62298449",
+      "group": "keys",
+      "alt": "열정 · 3악장",
+      "category": "classical",
+      "note": "베토벤의 강렬한 드라마와 서정이 살아있는 피아노 소나타"
+    },
+    {
+      "id": "5POqEly0x1JhGSYS3jkRjI",
+      "title": "Prelude in G Minor, Op. 23, No. 5 - Live at Philharmonie, Berlin, 2018",
+      "artists": [
+        "Sergei Rachmaninoff",
+        "Yuja Wang"
+      ],
+      "album": "The Berlin Recital (Live at Philharmonie, Berlin / 2018)",
+      "len": "3:52",
+      "cover": "9233ecc23ddbb797de87deb0",
+      "group": "keys",
+      "alt": "라흐마니노프 전주곡 g단조",
+      "category": "classical",
+      "note": "웅장하고 낭만적인 선율의 라흐마니노프 피아노 걸작"
+    },
+    {
+      "id": "1bkpSra0IuKJfU1dMywWXY",
+      "title": "Piano Concerto No. 2 in C Minor, Op. 18: I. Moderato",
+      "artists": [
+        "Sergei Rachmaninoff",
+        "Daniil Trifonov",
+        "The Philadelphia Orchestra",
+        "Yannick Nézet-Séguin"
+      ],
+      "album": "Destination Rachmaninoff: Departure",
+      "len": "11:13",
+      "cover": "90c29fa1f8ab8432f60f9752",
+      "group": "keys",
+      "alt": "라흐마니노프 피아노 협주곡 2번 · 1악장",
+      "category": "classical",
+      "note": "웅장하고 낭만적인 선율의 라흐마니노프 피아노 걸작"
+    },
+    {
+      "id": "7my1FIiqlH2WOexZZzT2FQ",
+      "title": "Piano Concerto No. 3 in D Minor, Op. 30: I. Allegro ma non tanto - Live from the 2022 Cliburn Competition",
+      "artists": [
+        "Sergei Rachmaninoff",
+        "Yunchan Lim",
+        "Fort Worth Symphony Orchestra",
+        "Marin Alsop"
+      ],
+      "album": "Rachmaninoff: Piano Concerto No. 3 (Live from the 2022 Cliburn Competition)",
+      "len": "16:59",
+      "cover": "a391d0304d361286165cd3bf",
+      "group": "keys",
+      "alt": "라흐마니노프 피아노 협주곡 3번 · 1악장",
+      "category": "classical",
+      "note": "웅장하고 낭만적인 선율의 라흐마니노프 피아노 걸작"
+    },
+    {
+      "id": "22M8OkY0FrVRx6wqxS3eQW",
+      "title": "Jeux d'eau, M. 30",
+      "artists": [
+        "Maurice Ravel",
+        "조성진"
+      ],
+      "album": "Ravel: The Complete Solo Piano Works",
+      "len": "5:33",
+      "cover": "2264802490e7acbc4c3124c7",
+      "group": "keys",
+      "alt": "물의 유희",
+      "category": "classical",
+      "note": "물결처럼 반짝이는 음색의 라벨 피아노 작품"
+    },
+    {
+      "id": "5OPT7l9b5SMwfTQgLPoNl7",
+      "title": "Gymnopédie No. 1",
+      "artists": [
+        "Erik Satie",
+        "Philippe Entremont"
+      ],
+      "album": "Entremont Plays Satie",
+      "len": "3:25",
+      "cover": "31c09ac3527f6f2f160bdc58",
+      "group": "keys",
+      "alt": "짐노페디 1번",
+      "category": "classical",
+      "note": "고요하고 담백한 여운을 남기는 사티의 피아노 소품"
+    },
+    {
+      "id": "0Go4cVHryJLcpY2pZVkV3A",
+      "title": "The Four Seasons: Summer, Violin Concerto in G Minor, RV 315, Op. 8 No. 2: III. Presto",
+      "artists": [
+        "Antonio Vivaldi",
+        "Janine Jansen",
+        "Candida Thompson",
+        "Henk Rubingh",
+        "Julian Rachlin",
+        "Maarten Jansen",
+        "Stacey Watton",
+        "Liz Kenny",
+        "Jan Jansen"
+      ],
+      "album": "Vivaldi: The Four Seasons",
+      "len": "2:42",
+      "cover": "77cfe638312f8f3df0e191ec",
+      "group": "keys",
+      "alt": "사계 · 여름",
+      "category": "classical",
+      "note": "생동감 넘치는 바로크 현악의 정수, 비발디 사계"
+    },
+    {
+      "id": "3s8iYAIUG2WSgvN209s4z2",
+      "title": "The Tale of Tsar Saltan: Flight of the Bumblebee (Arr. Rachmaninoff for Piano) - Live",
+      "artists": [
+        "Nikolai Rimsky-Korsakov",
+        "Yuja Wang"
+      ],
+      "album": "Yuja Wang - The Verbier Festival Debut Recital 2008 (Live)",
+      "len": "1:54",
+      "cover": "e07b6241a5dd427f2276371a",
+      "group": "keys",
+      "alt": "왕벌의 비행",
+      "category": "classical",
+      "note": "숨 막히는 스피드와 정교한 타건의 비르투오소 명곡"
     }
   ],
   "forgotten": [],

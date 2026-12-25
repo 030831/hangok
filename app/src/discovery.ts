@@ -3,7 +3,7 @@ import type { Track } from './store';
 export type PickTrack = Track & { category?: string; note?: string; source?: 'discover' | 'forgotten' | 'piano' };
 export type HistoryProfile = { ids: string[]; artists: Record<string, number>; plays: number };
 export type Mode = 'mix' | 'new' | 'artist' | 'gems';
-export type Mood = 'all' | 'night' | 'focus' | 'energy' | 'warm';
+export type Mood = 'all' | 'classical' | 'night' | 'focus' | 'energy' | 'warm';
 export type CuratedMix = {
   id: string;
   title: string;
@@ -27,21 +27,29 @@ export function artistKey(name: string) {
 const NIGHT_ARTISTS = new Set([
   'chet baker', 'laufey', 'nujabes', 'ryuichi sakamoto', 'cigarettes after sex',
   'radiohead', 'max richter', 'billie eilish', 'kim dong ryul', 'sung si kyung', 'v',
+  'claude debussy', 'erik satie', 'frédéric chopin', 'maurice ravel',
 ]);
 const ENERGY_ARTISTS = new Set([
   'nf', 'linkin park', 'imagine dragons', 'twenty one pilots', 'zutomayo',
   'yoasobi', 'king gnu', 'radwimps', 'the weeknd', 'coldplay', 'rüfüs du sol',
+]);
+const CLASSICAL_COMPOSERS = new Set([
+  'ludwig van beethoven', 'claude debussy', 'frédéric chopin', 'franz liszt',
+  'antonio vivaldi', 'sergei rachmaninoff', 'maurice ravel', 'erik satie', 'nikolai rimsky-korsakov',
 ]);
 
 export function matchesMood(t: PickTrack, mood: Mood): boolean {
   if (mood === 'all') return true;
   const cat = t.category ?? '';
   const artist = artistKey(t.artists[0] ?? '');
+  if (mood === 'classical') {
+    return cat === 'classical' || t.group === 'keys' || CLASSICAL_COMPOSERS.has(artist);
+  }
   if (mood === 'night') {
-    return cat === 'jazz' || t.group === 'keys' || NIGHT_ARTISTS.has(artist) || cat === 'indie';
+    return cat === 'jazz' || cat === 'classical' || t.group === 'keys' || NIGHT_ARTISTS.has(artist) || cat === 'indie';
   }
   if (mood === 'focus') {
-    return cat === 'score' || cat === 'jazz' || t.group === 'keys';
+    return cat === 'score' || cat === 'classical' || cat === 'jazz' || t.group === 'keys';
   }
   if (mood === 'energy') {
     return cat === 'rap_rock' || cat === 'jpop' || ENERGY_ARTISTS.has(artist);
@@ -119,7 +127,7 @@ export function recommend(
 
   const candidates = activePool.flatMap(t => {
     const artist = artistKey(t.artists[0] ?? '');
-    const cat = t.category ?? (t.group === 'keys' ? 'jazz' : '');
+    const cat = t.category ?? (t.group === 'keys' ? 'classical' : '');
     const affinity = Math.log1p(weights.get(artist) ?? 0);
     genre.set(cat, Math.max(genre.get(cat) ?? 0, affinity));
     if (blocked.has(t.id)) return [];
@@ -173,7 +181,7 @@ export function recommend(
   return out;
 }
 
-function dedupeCovers(tracks: PickTrack[], count = 3): PickTrack[] {
+function dedupeCovers(tracks: PickTrack[], count = 4): PickTrack[] {
   const seen = new Set<string>();
   const out: PickTrack[] = [];
   for (const t of tracks) {
@@ -186,12 +194,13 @@ function dedupeCovers(tracks: PickTrack[], count = 3): PickTrack[] {
 }
 
 /** Radio-style similar tracks anchored to whatever song is currently on the turntable. */
-export function similarTracks(target: Track | undefined, pool: PickTrack[], library: Track[], limit = 8): PickTrack[] {
+export function similarTracks(target: Track | undefined, pool: PickTrack[], library: Track[], limit = 10): PickTrack[] {
   if (!target || !pool.length) return [];
   const targetArtists = new Set(target.artists.map(artistKey));
   const matchInPool = pool.find(p => p.id === target.id);
   const targetCat = matchInPool?.category
-    ?? (target.group === 'keys' ? 'jazz'
+    ?? (target.group === 'keys' || target.artists.some(a => CLASSICAL_COMPOSERS.has(artistKey(a)))
+      ? 'classical'
       : target.artists.some(a => ['lim changjung', 'noel', 'sung si kyung', 'mc the max', 'park hyo shin', 'kim bumsoo', 'davichi', 'kim dong ryul', 'roy kim', 'yang da il', 'lee eun mi'].includes(artistKey(a)))
         ? 'ballad'
         : target.artists.some(a => ENERGY_ARTISTS.has(artistKey(a)))
@@ -207,7 +216,7 @@ export function similarTracks(target: Track | undefined, pool: PickTrack[], libr
     seen.add(t.id);
     const sameArtist = t.artists.some(a => targetArtists.has(artistKey(a)));
     const sameCat = !!targetCat && t.category === targetCat;
-    const sameGroup = target.group === 'keys' && (t.group === 'keys' || t.category === 'jazz');
+    const sameGroup = target.group === 'keys' && (t.group === 'keys' || t.category === 'classical');
     const score = (sameCat ? 5 : 0)
       + (sameGroup ? 4 : 0)
       + (sameArtist ? 3.2 : 0)
@@ -234,7 +243,7 @@ export function similarTracks(target: Track | undefined, pool: PickTrack[], libr
   return out;
 }
 
-/** Four curated thematic listening capsules built from real Spotify tracks in discover + forgotten + piano salon. */
+/** Four curated thematic listening mixes built from real Spotify tracks across all 7 genres, each with 4 distinct covers for large 2x2 art mosaics. */
 export function buildCuratedMixes(
   discover: PickTrack[],
   forgotten: PickTrack[],
@@ -245,7 +254,7 @@ export function buildCuratedMixes(
   const libIds = new Set(library.map(t => t.id));
   const pianoExtras: PickTrack[] = base
     .filter(t => t.group === 'keys' && !libIds.has(t.id))
-    .map(t => ({ ...t, category: 'jazz', source: 'piano', note: '피아노 살롱 큐레이션' }));
+    .map(t => ({ ...t, category: 'classical', source: 'piano', note: '고전 피아노 · 클래식 명곡' }));
   const forgottenTagged: PickTrack[] = forgotten.map(t => ({ ...t, source: 'forgotten' }));
 
   const pickOrdered = (items: PickTrack[], max = 14) => {
@@ -256,36 +265,36 @@ export function buildCuratedMixes(
 
   const specs: { id: string; title: string; subtitle: string; mood: Mood; genreTint: string; raw: PickTrack[] }[] = [
     {
-      id: 'night-lounge',
-      title: '심야 재즈 · 피아노 라운지',
-      subtitle: 'Chet Baker · Laufey · 사카모토 · 피아노 명곡',
-      mood: 'night',
-      genreTint: '#224f47',
-      raw: [...discover.filter(t => matchesMood(t, 'night')), ...pianoExtras],
+      id: 'classical-piano',
+      title: '고전 피아노 · 클래식',
+      subtitle: '드뷔시 달빛 · 쇼팽 추격 · 베토벤 월광 · 비발디 사계',
+      mood: 'classical',
+      genreTint: '#5e4934',
+      raw: [...discover.filter(t => t.category === 'classical' || t.group === 'keys'), ...pianoExtras],
     },
     {
-      id: 'cinematic-focus',
-      title: '시네마틱 스코어 · 몰입',
-      subtitle: '한스 짐머 · 요란손 · 히사이시 조 · 명조 OST',
-      mood: 'focus',
-      genreTint: '#2a4c62',
-      raw: [...discover.filter(t => t.category === 'score'), ...pianoExtras.slice(0, 6)],
-    },
-    {
-      id: 'hidden-gems',
-      title: '보관함 밖 숨은 명곡',
-      subtitle: '청취 기록 속 미보유 곡과 새로운 아티스트 발견',
-      mood: 'all',
+      id: 'ballad-vocal',
+      title: 'K-발라드 · 감성 가요',
+      subtitle: '박효신 · 성시경 · 김동률 · 로이킴 · 양다일',
+      mood: 'warm',
       genreTint: '#7c4630',
-      raw: [...forgottenTagged, ...discover.filter(t => !libIds.has(t.id))],
+      raw: [...discover.filter(t => t.category === 'ballad'), ...forgottenTagged],
     },
     {
-      id: 'drive-energy',
-      title: '드라이브 J-Rock · 랩 · 록',
-      subtitle: 'ZUTOMAYO · YOASOBI · NF · Linkin Park',
+      id: 'cinematic-rap-ost',
+      title: '시네마틱 랩 · 록 · OST',
+      subtitle: 'NF · Linkin Park · 한스 짐머 · 루드비히 요란손',
       mood: 'energy',
+      genreTint: '#2a4c62',
+      raw: discover.filter(t => t.category === 'rap_rock' || t.category === 'score'),
+    },
+    {
+      id: 'global-indie-jazz',
+      title: '외국 팝 · 인디 · 심야 재즈',
+      subtitle: 'Radiohead · Coldplay · Chet Baker · ZUTOMAYO',
+      mood: 'night',
       genreTint: '#3a4178',
-      raw: discover.filter(t => matchesMood(t, 'energy')),
+      raw: discover.filter(t => t.category === 'indie' || t.category === 'jazz' || t.category === 'jpop'),
     },
   ];
 
@@ -299,7 +308,7 @@ export function buildCuratedMixes(
         mood: s.mood,
         genreTint: s.genreTint,
         tracks,
-        covers: dedupeCovers(tracks, 3),
+        covers: dedupeCovers(tracks, 4),
       };
     })
     .filter(m => m.tracks.length >= 3);
