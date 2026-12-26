@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronLeft, ChevronRight, CircleMinus, Dices, Disc3, LayoutGrid, List, Pause, Play, Radio, RefreshCw, SlidersHorizontal, Sparkles, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, CircleMinus, Dices, Disc3, LayoutGrid, Library, List, Pause, Play, Radio, RefreshCw, Search, Shuffle, SlidersHorizontal, Sparkles, Undo2, X } from 'lucide-react';
 import { drop, save, saved, useStore, cn } from '../store';
-import { cover, headline, play, setView, toggle } from '../player';
-import { search, today } from '../catalogue';
+import { byline, cover, headline, play, setView, toggle } from '../player';
+import { search, shuffled, spread, today } from '../catalogue';
 import {
   artistKey,
+  buildClassicalSubMixes,
   buildCuratedMixes,
+  CLASSICAL_SUBS,
+  isClassicalTrack,
   readHistory,
   recommend,
   similarTracks,
+  type ClassicalSub,
   type HistoryProfile,
   type Mode,
   type Mood,
@@ -44,11 +48,31 @@ const SHORT_CAT: Record<string, string> = {
   jpop: 'J-Rock',
   jazz: '재즈·로파이',
 };
+const SHORT_SUB: Record<ClassicalSub, string> = {
+  storm: '격정·기교',
+  moonlight: '달빛·몽환',
+  nocturne: '서정·야상곡',
+  grand: '협주곡·바로크',
+};
+const COMPOSER_FILTERS: readonly { id: string; label: string; match: string[] }[] = [
+  { id: 'all', label: '전체', match: [] },
+  { id: 'chopin', label: '쇼팽', match: ['frédéric chopin'] },
+  { id: 'liszt', label: '리스트', match: ['franz liszt'] },
+  { id: 'beethoven', label: '베토벤', match: ['ludwig van beethoven'] },
+  { id: 'debussy', label: '드뷔시', match: ['claude debussy'] },
+  { id: 'rachmaninoff', label: '라흐마니노프', match: ['sergei rachmaninoff'] },
+  { id: 'ravel', label: '라벨', match: ['maurice ravel'] },
+  { id: 'bach', label: '바흐', match: ['johann sebastian bach'] },
+  { id: 'mozart', label: '모차르트', match: ['wolfgang amadeus mozart'] },
+  { id: 'brahms', label: '브람스', match: ['johannes brahms'] },
+  { id: 'romantic', label: '슈베르트·슈만', match: ['franz schubert', 'robert schumann', 'felix mendelssohn', 'edvard grieg'] },
+  { id: 'etc', label: '러시아·기타', match: ['pyotr ilyich tchaikovsky', 'sergei prokofiev', 'alexander scriabin', 'modest mussorgsky', 'erik satie', 'antonio vivaldi', 'nikolai rimsky-korsakov', 'camille saint-saëns', 'györgy ligeti', 'vladimir horowitz', 'hayato sumino', 'christoph willibald gluck'] },
+];
 const neighbours: Record<string, string[]> = {
   rap_rock: ['Witt Lowry', 'grandson', 'Nothing But Thieves', 'The Score', 'Woodkid', 'Ren'],
   score: ['Ólafur Arnalds', 'Hildur Guðnadóttir', 'Lorne Balfe', 'Austin Wintory', 'Kevin Penkin', 'Jo Yeong Wook'],
   ballad: ['정승환', '하동균', '이진성', '이소라', '나얼', '김필'],
-  classical: ['Seong-Jin Cho', 'Yunchan Lim', 'Krystian Zimerman', 'Martha Argerich', 'Lang Lang', 'Yuja Wang'],
+  classical: ['Seong-Jin Cho', 'Yunchan Lim', 'Krystian Zimerman', 'Martha Argerich', 'Daniil Trifonov', 'Evgeny Kissin', 'Yuja Wang', 'Víkingur Ólafsson', 'Bruce Liu', 'Khatia Buniatishvili'],
   jpop: ['Vaundy', 'Aimer', 'Eve', 'Yorushika', 'BUMP OF CHICKEN', 'milet'],
   jazz: ['Hania Rani', 'Bill Evans', 'Yussef Dayes', 'Uyama Hiroto', 'Hiromi', 'GoGo Penguin'],
   indie: ['Men I Trust', 'The Marías', 'Beach House', 'The Black Skirts', 'M83', 'HYUKOH'],
@@ -83,6 +107,10 @@ export function Discovery({
   const [mode, setMode] = useState<Mode>('mix');
   const [mood, setMood] = useState<Mood>('all');
   const [cat, setCat] = useState('all');
+  const [classicalSub, setClassicalSub] = useState<ClassicalSub | 'all'>('all');
+  const [browseAll, setBrowseAll] = useState(false);
+  const [composerFilter, setComposerFilter] = useState('all');
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [spin, setSpin] = useState(0);
   const [settings, setSettings] = useState(false);
   const [message, setMessage] = useState('');
@@ -93,7 +121,10 @@ export function Discovery({
   const [status, setStatus] = useState('');
   const cats = taste.categories ?? [];
 
-  // Unified real playable track pool across all 7 genres (including 28 classical piano masterpieces) + forgotten gems + extra Spotify hits
+  const inClassical = mood === 'classical' || cat === 'classical';
+  const activeClassicalSub: ClassicalSub | 'all' = inClassical ? classicalSub : 'all';
+
+  // Unified real playable track pool across all 7 genres (including 164 classical piano masterpieces) + forgotten gems + extra Spotify hits
   const allPool = useMemo(() => {
     const libIds = new Set(tracks.map(t => t.id));
     const forgottenPool: PickTrack[] = (taste.forgotten ?? []).map(t => ({
@@ -114,17 +145,71 @@ export function Discovery({
     return combined;
   }, [extra, taste, base, tracks]);
 
+  const classicalPool = useMemo(
+    () => allPool.filter(t => isClassicalTrack(t)),
+    [allPool],
+  );
+  const classicalSubCounts = useMemo(() => {
+    const map: Record<ClassicalSub, number> = { storm: 0, moonlight: 0, nocturne: 0, grand: 0 };
+    for (const t of classicalPool) if (t.sub) map[t.sub]++;
+    return map;
+  }, [classicalPool]);
+
   const pool = useMemo(
     () => allPool.filter(t => cat === 'all' || cat === t.category),
     [cat, allPool],
   );
+
+  // Scoped classical/category catalog when user toggles "전체 N곡 보기" — spread apart so identical album covers never bunch up
+  const scopedCatalog = useMemo(() => {
+    const hiddenSet = new Set(hidden);
+    const baseList = inClassical ? classicalPool : pool;
+    const bySub = activeClassicalSub === 'all'
+      ? baseList
+      : baseList.filter(t => t.sub === activeClassicalSub);
+    return spread(bySub.filter(t => !hiddenSet.has(t.id))) as PickTrack[];
+  }, [inClassical, classicalPool, pool, activeClassicalSub, hidden]);
+
+  const composerCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: scopedCatalog.length };
+    for (const cf of COMPOSER_FILTERS) {
+      if (!cf.match.length) continue;
+      const set = new Set(cf.match);
+      counts[cf.id] = scopedCatalog.filter(t => set.has(artistKey(t.artists[0] ?? ''))).length;
+    }
+    return counts;
+  }, [scopedCatalog]);
+
+  const filteredCatalog = useMemo(() => {
+    let list = scopedCatalog;
+    if (inClassical && composerFilter !== 'all') {
+      const group = COMPOSER_FILTERS.find(f => f.id === composerFilter);
+      if (group?.match.length) {
+        const set = new Set(group.match);
+        list = list.filter(t => set.has(artistKey(t.artists[0] ?? '')));
+      }
+    }
+    const q = catalogQuery.trim().toLowerCase();
+    if (q) {
+      const tokens = q.split(/\s+/);
+      list = list.filter(t => {
+        const hay = [t.alt, t.title, t.album, t.note, ...t.artists].join(' ').toLowerCase();
+        return tokens.every(tok => hay.includes(tok));
+      });
+    }
+    return spread(list) as PickTrack[];
+  }, [scopedCatalog, inClassical, composerFilter, catalogQuery]);
+
+  const batchSize = inClassical ? 21 : cat === 'all' ? 16 : 11;
   const batch = useMemo(
-    () => recommend(pool, tracks, profile, mode, hidden, recent, today() + spin, cat === 'all' ? 16 : 11, mood),
-    [pool, tracks, profile, mode, hidden, recent, spin, cat, mood],
+    () => recommend(pool, tracks, profile, mode, hidden, recent, today() + spin, batchSize, mood, activeClassicalSub),
+    [pool, tracks, profile, mode, hidden, recent, spin, batchSize, mood, activeClassicalSub],
   );
   const curatedMixes = useMemo(
-    () => buildCuratedMixes(taste.discover, taste.forgotten ?? [], base, tracks, today() + spin),
-    [taste, base, tracks, spin],
+    () => (inClassical
+      ? buildClassicalSubMixes(taste.discover, base, tracks, today() + spin)
+      : buildCuratedMixes(taste.discover, taste.forgotten ?? [], base, tracks, today() + spin)),
+    [inClassical, taste, base, tracks, spin],
   );
   const similar = useMemo(
     () => similarTracks(activeTrack, allPool, tracks, 10),
@@ -140,30 +225,51 @@ export function Discovery({
   const why = first && (
     first.source === 'forgotten'
       ? first.note
-      : profile && (profile.artists[artistKey(first.artists[0])] ?? 0) >= 2
-        ? '청취 기록에서 자주 들은 아티스트예요.'
-        : seenArtists.has(artistKey(first.artists[0])) ? '보관함에 있는 아티스트의 곡이에요.' : first.note
+      : first.category === 'classical' && first.note
+        ? first.note
+        : profile && (profile.artists[artistKey(first.artists[0])] ?? 0) >= 2
+          ? '청취 기록에서 자주 들은 아티스트예요.'
+          : seenArtists.has(artistKey(first.artists[0])) ? '보관함에 있는 아티스트의 곡이에요.' : first.note
   );
   const label = (t: PickTrack) => cats.find(c => c.id === t.category)?.label;
-  const shortLabel = (t: PickTrack) => (t.category && SHORT_CAT[t.category]) || label(t) || (t.source === 'forgotten' ? '숨은 명곡' : t.len);
-  const divePool = pool.length ? pool : tracks;
+  const shortLabel = (t: PickTrack) => {
+    if (inClassical && t.sub) return SHORT_SUB[t.sub];
+    return (t.category && SHORT_CAT[t.category]) || label(t) || (t.source === 'forgotten' ? '숨은 명곡' : t.len);
+  };
+  const divePool = inClassical ? scopedCatalog : (pool.length ? pool : tracks);
   const isFirstPlaying = !!first && current === first.id && playing;
+  const canBrowseAll = scopedCatalog.length > batch.length;
 
   function start(i: number) {
     if (current === batch[i].id) return toggle();
     const queue = [...batch.slice(index), ...batch.slice(0, index)];
-    play(queue, (i - index + batch.length) % batch.length, '발견');
+    play(queue, (i - index + batch.length) % batch.length, inClassical ? '고전 피아노 발견' : '발견');
+  }
+
+  function startCatalog(list: PickTrack[], i: number) {
+    if (current === list[i].id) return toggle();
+    const labelName = inClassical
+      ? (activeClassicalSub === 'all' ? '고전 피아노 전체' : CLASSICAL_SUBS.find(s => s.id === activeClassicalSub)?.label ?? '고전 피아노')
+      : '전체 카탈로그';
+    play(list, i, labelName);
+  }
+
+  function playCatalogShuffled() {
+    if (!filteredCatalog.length) return;
+    const mix = shuffled(filteredCatalog, Date.now() & 0x7fffffff);
+    play(mix, 0, inClassical ? '고전 피아노 셔플' : '전체 셔플');
+    setView('play');
   }
 
   function diveRandom() {
     if (!divePool.length) return;
-    play(divePool, Math.floor(Math.random() * divePool.length), '랜덤 다이브');
+    play(divePool, Math.floor(Math.random() * divePool.length), inClassical ? '고전 피아노 랜덤 다이브' : '랜덤 다이브');
     setView('play');
   }
 
   const hide = (ids: string[]) => { setHidden(ids); save(HIDDEN, ids); };
   function refresh() {
-    const seen = [...new Set([...batch.map(t => t.id), ...recent])].slice(0, 48);
+    const seen = [...new Set([...batch.map(t => t.id), ...recent])].slice(0, 120);
     setRecent(seen);
     save(RECENT, seen);
     setSpot(0);
@@ -241,7 +347,7 @@ export function Discovery({
           </span>
           <span className="song-copy">
             <b title={headline(t)}>{headline(t)}</b>
-            <span>{t.artists.join(', ')}</span>
+            <span title={byline(t)}>{byline(t)}</span>
           </span>
         </button>
         <div className="song-meta">
@@ -254,6 +360,49 @@ export function Discovery({
         {allowHide && (
           <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
             <CircleMinus size={15} aria-hidden />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderListRow = (
+    t: PickTrack,
+    orderIndex: number,
+    onPlay: () => void,
+    allowHide: boolean,
+  ) => {
+    const isCurrent = current === t.id;
+    const isPlaying = isCurrent && playing;
+    return (
+      <div key={t.id} className="song" data-current={isCurrent}>
+        <button type="button" className="song-start" onClick={onPlay}>
+          <span className={cn('hidden w-7 shrink-0 font-mono text-[11px] tabular-nums sm:inline', isCurrent ? 'text-accent font-semibold' : 'text-[var(--faint)]')}>
+            {String(orderIndex + 1).padStart(2, '0')}
+          </span>
+          <span className="artwork">
+            {t.cover && <img loading="lazy" alt="" src={cover(t, '1e02')} />}
+            <span className="artwork-play">
+              {isPlaying ? <MiniBars /> : <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden />}
+            </span>
+          </span>
+          <span className="song-copy">
+            <b title={headline(t)}>{headline(t)}</b>
+            <span title={byline(t)}>{byline(t)}</span>
+          </span>
+          <span className="hidden items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--faint)] md:flex">
+            {shortLabel(t) && (
+              <span className={cn('border border-[var(--border-subtle)] px-2 py-0.5 font-sans text-[11px] text-[var(--muted)]', isSwiss ? 'rounded-[4px]' : 'rounded-full')}>
+                {shortLabel(t)}
+              </span>
+            )}
+            <span className="w-10 text-right">{t.len}</span>
+          </span>
+        </button>
+        <Heart t={t} className="save-song size-9 shrink-0" />
+        {allowHide && (
+          <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
+            <CircleMinus size={16} aria-hidden />
           </button>
         )}
       </div>
@@ -273,7 +422,9 @@ export function Discovery({
             )}
           >
             <i className={cn('size-1.5 rounded-full', profile ? 'bg-accent' : 'bg-ink/38')} aria-hidden />
-            {profile ? '청취 기록 반영' : `${allPool.length}곡 큐레이션`}
+            {inClassical
+              ? `고전 피아노 ${classicalPool.length}곡 큐레이션`
+              : profile ? `청취 기록 반영 · ${allPool.length}곡` : `${allPool.length}곡 큐레이션`}
           </span>
         </div>
         <div className="mix-controls">
@@ -297,7 +448,17 @@ export function Discovery({
               aria-label="추천 장르"
               value={cat}
               disabled={busy}
-              onChange={e => { setCat(e.target.value); setSpot(0); setStatus(''); }}
+              onChange={e => {
+                const nextCat = e.target.value;
+                setCat(nextCat);
+                setSpot(0);
+                setStatus('');
+                if (nextCat !== 'classical' && mood !== 'classical') {
+                  setBrowseAll(false);
+                  setComposerFilter('all');
+                  setCatalogQuery('');
+                }
+              }}
             >
               <option value="all">모든 장르</option>
               {cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -311,7 +472,7 @@ export function Discovery({
       </div>
 
       {/* Compact Mood Filter Strip */}
-      <div className="mood-bar mb-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="무드 필터">
+      <div className="mood-bar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="무드 필터">
         {moods.map(([id, text]) => {
           const on = mood === id;
           return (
@@ -319,9 +480,17 @@ export function Discovery({
               key={id}
               type="button"
               aria-pressed={on}
-              onClick={() => { setMood(id); setSpot(0); }}
+              onClick={() => {
+                setMood(id);
+                setSpot(0);
+                if (id !== 'classical' && cat !== 'classical') {
+                  setBrowseAll(false);
+                  setComposerFilter('all');
+                  setCatalogQuery('');
+                }
+              }}
               className={cn(
-                'relative inline-flex h-7 shrink-0 items-center px-3 text-[12px] font-medium transition-colors',
+                'relative inline-flex h-7 shrink-0 items-center gap-1.5 px-3 text-[12px] font-medium transition-colors',
                 isSwiss ? 'rounded-[4px]' : 'rounded-full',
                 on ? 'text-accent font-semibold' : 'text-[var(--muted)] hover:text-ink',
               )}
@@ -337,10 +506,59 @@ export function Discovery({
                 />
               )}
               <span className="relative z-10">{text}</span>
+              {id === 'classical' && (
+                <span className="relative z-10 font-mono text-[10px] tabular-nums opacity-70">{classicalPool.length}</span>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* Classical Piano Sub-Mood Filter Strip (appears cleanly whenever exploring classical piano) */}
+      {inClassical && (
+        <div
+          className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="고전 피아노 세부 결 필터"
+        >
+          <button
+            type="button"
+            aria-pressed={activeClassicalSub === 'all'}
+            onClick={() => { setClassicalSub('all'); setSpot(0); }}
+            className={cn(
+              'inline-flex h-7 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] font-medium transition-colors',
+              isSwiss ? 'rounded-[4px]' : 'rounded-full',
+              activeClassicalSub === 'all'
+                ? 'border-accent/55 bg-accent/[0.14] text-accent font-semibold'
+                : 'border-[var(--border-subtle)] bg-ink/[0.03] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-ink',
+            )}
+          >
+            <span>전체 클래식</span>
+            <span className="font-mono text-[10px] tabular-nums opacity-75">{classicalPool.length}</span>
+          </button>
+          {CLASSICAL_SUBS.map(sub => {
+            const on = activeClassicalSub === sub.id;
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => { setClassicalSub(sub.id); setSpot(0); }}
+                className={cn(
+                  'inline-flex h-7 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] font-medium transition-colors',
+                  isSwiss ? 'rounded-[4px]' : 'rounded-full',
+                  on
+                    ? 'border-accent/55 bg-accent/[0.14] text-accent font-semibold'
+                    : 'border-[var(--border-subtle)] bg-ink/[0.03] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-ink',
+                )}
+              >
+                <span>{sub.label}</span>
+                <span className="font-mono text-[10px] tabular-nums opacity-75">{classicalSubCounts[sub.id]}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {settings && (
         <div
@@ -388,9 +606,11 @@ export function Discovery({
           <div className="spotlight-top">
             <div className="spotlight-kicker">
               <Disc3 size={14} className={isFirstPlaying ? 'animate-turn' : undefined} aria-hidden />
-              <span>오늘의 발견</span>
-              {(label(first) || first.source === 'forgotten') && (
-                <span className="spotlight-badge">{label(first) ?? '숨은 명곡'}</span>
+              <span>{inClassical ? '고전 피아노 큐레이션' : '오늘의 발견'}</span>
+              {(inClassical && first.sub ? SHORT_SUB[first.sub] : (label(first) || (first.source === 'forgotten' ? '숨은 명곡' : ''))) && (
+                <span className="spotlight-badge">
+                  {inClassical && first.sub ? SHORT_SUB[first.sub] : (label(first) ?? '숨은 명곡')}
+                </span>
               )}
             </div>
             {batch.length > 1 && (
@@ -415,7 +635,7 @@ export function Discovery({
                   aria-atomic="true"
                 >
                   <h2 title={headline(first)} className={headline(first).length > 17 ? 'long-title' : ''}>{headline(first)}</h2>
-                  <p className="credits">{first.artists.join(', ')}</p>
+                  <p className="credits">{byline(first)}</p>
                   {why && <p className="why">{why}</p>}
                 </motion.div>
               </AnimatePresence>
@@ -464,11 +684,47 @@ export function Discovery({
         <p className="py-8 text-center text-[14px] text-[var(--muted)]">조건에 맞는 곡이 없어요. 다른 무드나 장르를 선택해 보세요.</p>
       )}
 
-      <div className="shelf-title">
-        <h2>이어 듣기 <span>{Math.max(0, batch.length - 1)}곡</span></h2>
-        <button type="button" className="new-mix" disabled={busy} onClick={refresh}>
-          <RefreshCw size={14} aria-hidden />새로 추천
-        </button>
+      <div className="shelf-title flex-wrap">
+        <h2>
+          {browseAll ? (inClassical ? '고전 피아노 전체 카탈로그' : '전체 카탈로그') : '이어 듣기'}
+          <span>
+            {browseAll
+              ? `${filteredCatalog.length}곡`
+              : inClassical
+                ? `${Math.max(0, batch.length - 1)}곡 · 전체 ${scopedCatalog.length}곡`
+                : `${Math.max(0, batch.length - 1)}곡`}
+          </span>
+        </h2>
+        {canBrowseAll && (
+          <button
+            type="button"
+            aria-pressed={browseAll}
+            onClick={() => setBrowseAll(v => !v)}
+            className={cn(
+              'new-mix',
+              browseAll && '!border-accent/55 !bg-accent/[0.12] !text-accent',
+            )}
+          >
+            <Library size={14} aria-hidden />
+            {browseAll ? (
+              <span>추천 묶음</span>
+            ) : (
+              <>
+                <span className="hidden sm:inline">전체 {scopedCatalog.length}곡 보기</span>
+                <span className="sm:hidden">전체 {scopedCatalog.length}곡</span>
+              </>
+            )}
+          </button>
+        )}
+        {!browseAll ? (
+          <button type="button" className="new-mix" disabled={busy} onClick={refresh}>
+            <RefreshCw size={14} aria-hidden />새로 추천
+          </button>
+        ) : (
+          <button type="button" className="new-mix" disabled={!filteredCatalog.length} onClick={playCatalogShuffled}>
+            <Shuffle size={14} aria-hidden />전체 셔플
+          </button>
+        )}
         <button
           type="button"
           className={viewToggleBtn}
@@ -480,70 +736,111 @@ export function Discovery({
         </button>
       </div>
 
+      {/* Inline Composer + Search Bar when browsing full 100+ catalog */}
+      {browseAll && (
+        <div className={cn('mb-3.5 grid gap-2.5 border border-[var(--border-subtle)] bg-surface/80 p-3', isSwiss ? 'rounded-[6px]' : 'rounded-2xl')}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className={cn('flex h-9 min-w-[12rem] flex-1 items-center gap-2 border border-[var(--border-subtle)] bg-ink/[0.03] px-3 focus-within:border-accent/55', isSwiss ? 'rounded-[5px]' : 'rounded-full')}>
+              <Search size={14} className="shrink-0 text-[var(--faint)]" aria-hidden />
+              <input
+                value={catalogQuery}
+                onChange={e => setCatalogQuery(e.target.value)}
+                placeholder="곡명·작곡가·피아니스트 검색 (예: 조성진, 임윤찬, 녹턴, 달빛)"
+                className="w-full bg-transparent text-[12.5px] text-ink outline-none placeholder:text-[var(--faint)]"
+              />
+              {catalogQuery && (
+                <button type="button" aria-label="검색어 지우기" onClick={() => setCatalogQuery('')} className="text-[var(--muted)] hover:text-ink">
+                  <X size={13} />
+                </button>
+              )}
+            </label>
+            <button
+              type="button"
+              disabled={!filteredCatalog.length}
+              onClick={() => { play(filteredCatalog, 0, inClassical ? '고전 피아노 카탈로그' : '전체 카탈로그'); setView('play'); }}
+              className={cn(
+                'inline-flex h-9 shrink-0 items-center gap-1.5 bg-accent px-3.5 text-[12px] font-semibold transition-[filter] hover:brightness-105 disabled:opacity-45',
+                isSwiss ? 'rounded-[5px] text-white' : 'rounded-full text-room',
+              )}
+            >
+              <Play size={13} fill="currentColor" aria-hidden />{filteredCatalog.length}곡 전체 재생
+            </button>
+          </div>
+          {inClassical && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="작곡가 필터">
+              {COMPOSER_FILTERS.filter(cf => cf.id === 'all' || (composerCounts[cf.id] ?? 0) > 0).map(cf => {
+                const on = composerFilter === cf.id;
+                const count = composerCounts[cf.id] ?? 0;
+                return (
+                  <button
+                    key={cf.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setComposerFilter(cf.id)}
+                    className={cn(
+                      'inline-flex h-7 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] font-medium transition-colors',
+                      isSwiss ? 'rounded-[4px]' : 'rounded-full',
+                      on
+                        ? 'border-accent/55 bg-accent/[0.14] text-accent font-semibold'
+                        : 'border-[var(--border-subtle)] bg-ink/[0.025] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-ink',
+                    )}
+                  >
+                    <span>{cf.label}</span>
+                    <span className="font-mono text-[10px] tabular-nums opacity-70">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {!!hidden.length && (
         <button type="button" className={cn(pillBtn, 'mb-3 border border-accent/35 bg-accent/10 text-accent hover:bg-accent/18')} onClick={() => hide(hidden.slice(0, -1))}>
           <Undo2 size={14} aria-hidden />숨김 취소 ({hidden.length})
         </button>
       )}
 
-      <motion.div
-        key={`${mode}-${mood}-${cat}-${spin}-${rows ? 'r' : 'g'}`}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: [0.2, 0.75, 0.2, 1] }}
-        className={rows ? 'song-list' : 'covers'}
-      >
-        {batch.map((_, offset) => {
-          const i = (index + offset + 1) % batch.length;
-          if (i === index) return null;
-          const t = batch[i];
-          if (!rows) {
-            return renderSleeveCard(t, offset, () => start(i), true);
-          }
-          const isCurrent = current === t.id;
-          const isPlaying = isCurrent && playing;
-          const cardPos = offset <= index ? offset + 1 : offset;
-          return (
-            <div key={t.id} className="song" data-current={isCurrent}>
-              <button type="button" className="song-start" onClick={() => start(i)}>
-                <span className={cn('hidden w-6 shrink-0 font-mono text-[11px] tabular-nums sm:inline', isCurrent ? 'text-accent font-semibold' : 'text-[var(--faint)]')}>
-                  {String(cardPos).padStart(2, '0')}
-                </span>
-                <span className="artwork">
-                  {t.cover && <img loading="lazy" alt="" src={cover(t, '1e02')} />}
-                  <span className="artwork-play">
-                    {isPlaying ? <MiniBars /> : <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden />}
-                  </span>
-                </span>
-                <span className="song-copy">
-                  <b title={headline(t)}>{headline(t)}</b>
-                  <span>{t.artists.join(', ')}</span>
-                </span>
-                <span className="hidden items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--faint)] md:flex">
-                  {label(t) && (
-                    <span className={cn('border border-[var(--border-subtle)] px-2 py-0.5 font-sans text-[11px] text-[var(--muted)]', isSwiss ? 'rounded-[4px]' : 'rounded-full')}>
-                      {label(t)}
-                    </span>
-                  )}
-                  <span className="w-10 text-right">{t.len}</span>
-                </span>
-              </button>
-              <Heart t={t} className="save-song size-9 shrink-0" />
-              <button type="button" className="skip-song" aria-label={t.title + ' 숨기기'} title="이 곡 숨기기" onClick={() => hide([...hidden, t.id])}>
-                <CircleMinus size={16} aria-hidden />
-              </button>
-            </div>
-          );
-        })}
-      </motion.div>
+      {browseAll ? (
+        filteredCatalog.length > 0 ? (
+          <div className={rows ? 'song-list' : 'covers'}>
+            {filteredCatalog.map((t, idx) =>
+              rows
+                ? renderListRow(t, idx, () => startCatalog(filteredCatalog, idx), true)
+                : renderSleeveCard(t, idx, () => startCatalog(filteredCatalog, idx), true),
+            )}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-[13.5px] text-[var(--muted)]">검색 조건에 맞는 곡이 없어요. 필터를 초기화해 보세요.</p>
+        )
+      ) : (
+        <motion.div
+          key={`${mode}-${mood}-${cat}-${activeClassicalSub}-${spin}-${rows ? 'r' : 'g'}`}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.2, 0.75, 0.2, 1] }}
+          className={rows ? 'song-list' : 'covers'}
+        >
+          {batch.map((_, offset) => {
+            const i = (index + offset + 1) % batch.length;
+            if (i === index) return null;
+            const t = batch[i];
+            if (!rows) {
+              return renderSleeveCard(t, offset, () => start(i), true);
+            }
+            const cardPos = offset <= index ? offset : offset - 1;
+            return renderListRow(t, cardPos, () => start(i), true);
+          })}
+        </motion.div>
+      )}
 
-      {/* Section A: Curated Theme Mixes — Full Large Square 2x2 Album Mosaics matching 이어 듣기 scale */}
+      {/* Section A: Curated Theme Mixes — Full Large Square 2x2 Album Mosaics (transforms into 4 Classical Sub-Theme Mixes when exploring classical!) */}
       {curatedMixes.length > 0 && (
-        <section aria-label="오늘의 테마 믹스" className="mt-9 border-t border-[var(--border-subtle)] pt-5">
+        <section aria-label={inClassical ? '고전 피아노 테마별 믹스' : '오늘의 테마 믹스'} className="mt-9 border-t border-[var(--border-subtle)] pt-5">
           <div className="mb-3.5 flex items-baseline justify-between gap-3">
             <h2 className="flex items-center gap-2 font-sans text-[1.2rem] font-bold tracking-[-0.025em] text-ink">
               <Sparkles className="size-4 text-accent" aria-hidden />
-              오늘의 테마 믹스
+              {inClassical ? '고전 피아노 테마별 믹스' : '오늘의 테마 믹스'}
             </h2>
             <span className="text-[12px] text-[var(--muted)]">클릭하면 바로 재생돼요</span>
           </div>
@@ -566,7 +863,11 @@ export function Discovery({
                       <img key={tr.id} src={cover(tr, '1e02')} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.04]" />
                     ))}
                   </span>
-                  <span className="mix-mosaic-badge">{mix.tracks.length}곡</span>
+                  <span className="mix-mosaic-badge">
+                    {mix.totalPool && mix.totalPool > mix.tracks.length
+                      ? `${mix.tracks.length} / ${mix.totalPool}곡`
+                      : `${mix.tracks.length}곡`}
+                  </span>
                   <span
                     className={cn(
                       'mix-mosaic-play grid size-10 place-items-center bg-accent shadow-lg transition-transform duration-200 group-hover:scale-105',

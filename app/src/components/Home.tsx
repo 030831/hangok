@@ -1,19 +1,19 @@
 import { Discovery } from './Discovery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Dices, HardDrive, LoaderCircle, Maximize2, Pause, Play, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Dices, HardDrive, LoaderCircle, Maximize2, Pause, Play, RefreshCw, Search, Shuffle, X } from 'lucide-react';
 import { KEY, saved, useStore, cn, type Track } from '../store';
 import { albumName, cover, headline, next, nextIndex, pad, play, setView, subline, toggle } from '../player';
-import { dealt, search, shelves as accountShelves, spread, today, type Shelf } from '../catalogue';
+import { dealt, search, shelves as accountShelves, shuffled, spread, today, type Shelf } from '../catalogue';
+import { CLASSICAL_SUBS, type ClassicalSub } from '../discovery';
 import { reportStage } from '../bridge';
 import { By, Heart } from './ui';
 
 let daily: { day: number; list: Track[] } | null = null;
-let pianoShelf: Track[] | null = null;
 let fromAccount: Promise<Shelf[]> | null = null;
 
 type TasteCategory = { id: string; label: string; desc: string };
-type TasteTrack = Track & { note?: string; category?: string };
+type TasteTrack = Track & { note?: string; category?: string; sub?: ClassicalSub };
 type TasteData = {
   profile?: { totalHours: number; totalPlays: number; uniqueTracks: number; peakHourKst: number; topArtists: { name: string; hours: number; plays: number }[] };
   categories?: TasteCategory[];
@@ -22,10 +22,25 @@ type TasteData = {
   hallOfFame: { id: string; plays: number; minutes: number; skip_rate: number; badge: string }[];
 };
 let tastePromise: Promise<TasteData | null> | null = null;
+function mergeTaste(local: TasteData | null, remote: TasteData | null): TasteData | null {
+  if (!local) return remote;
+  if (!remote) return local;
+  const byId = new Map<string, TasteTrack>();
+  for (const t of local.discover ?? []) byId.set(t.id, t);
+  for (const t of remote.discover ?? []) byId.set(t.id, { ...(byId.get(t.id) ?? {}), ...t });
+  return {
+    ...remote,
+    ...local,
+    categories: remote.categories?.length ? remote.categories : local.categories,
+    discover: [...byId.values()],
+  };
+}
 function loadTaste() {
   const local = saved<TasteData | null>(KEY.personalTaste, null);
-  if (local && Array.isArray(local.discover)) return Promise.resolve(local);
-  return (tastePromise ??= fetch('./data/taste.json').then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return (tastePromise ??= fetch('./data/taste.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then(remote => mergeTaste(local && Array.isArray(local.discover) ? local : null, remote)));
 }
 
 const openSetup = () => useStore.setState({ setupOpen: true });
@@ -558,6 +573,7 @@ function Finder({ taste }: { taste: TasteData | null }) {
   const topArtists = useTopArtists(library, 5);
   const [q, setQ] = useState('');
   const [genre, setGenre] = useState<string | null>(null);
+  const [genreSub, setGenreSub] = useState<ClassicalSub | 'all'>('all');
   const [hits, setHits] = useState<Track[] | null>(null);
   const [state, setState] = useState({ busy: false, more: false, error: '' });
   const turn = useRef(0);
@@ -591,6 +607,14 @@ function Finder({ taste }: { taste: TasteData | null }) {
   }, [taste]);
 
   const activeGenre = useMemo(() => genreCards.find(c => c.id === genre) ?? null, [genreCards, genre]);
+  const activeGenreTracks = useMemo(() => {
+    if (!activeGenre) return [];
+    if (activeGenre.id === 'classical') {
+      const list = genreSub === 'all' ? activeGenre.tracks : activeGenre.tracks.filter(t => t.sub === genreSub);
+      return spread(list) as TasteTrack[];
+    }
+    return activeGenre.tracks;
+  }, [activeGenre, genreSub]);
 
   useEffect(() => {
     const text = q.trim();
@@ -741,23 +765,38 @@ function Finder({ taste }: { taste: TasteData | null }) {
                 </div>
               )}
               <div className="min-w-0">
-                <p className="font-mono text-[11px] font-medium tabular-nums text-accent">{activeGenre.tracks.length}곡</p>
+                <p className="font-mono text-[11px] font-medium tabular-nums text-accent">
+                  {activeGenreTracks.length}곡{activeGenre.id === 'classical' && genreSub !== 'all' ? ` / 전체 ${activeGenre.tracks.length}곡` : ''}
+                </p>
                 <h2 className="type-display mt-0.5 text-[1.55rem] leading-tight text-ink">{activeGenre.label}</h2>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{activeGenre.desc}</p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setGenre(null)}
+                onClick={() => { setGenre(null); setGenreSub('all'); }}
                 className={cn('h-9 border border-[var(--border-subtle)] bg-ink/[0.04] px-3.5 text-[12.5px] font-medium text-ink/80 transition-colors hover:border-[var(--border-strong)] hover:text-ink', isSwiss ? 'rounded-[5px]' : 'rounded-full')}
               >
                 장르 목록
               </button>
-              {activeGenre.tracks.length > 0 && (
+              {activeGenreTracks.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => { play(activeGenre.tracks, 0, activeGenre.label); setView('play'); }}
+                  onClick={() => {
+                    const mix = shuffled(activeGenreTracks, Date.now() & 0x7fffffff);
+                    play(mix, 0, `${activeGenre.label} 셔플`);
+                    setView('play');
+                  }}
+                  className={cn('inline-flex h-9 items-center gap-1.5 border border-accent/40 bg-accent/12 px-3.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent', isSwiss ? 'rounded-[5px] hover:text-white' : 'rounded-full hover:text-room')}
+                >
+                  <Shuffle className="size-3.5" aria-hidden />셔플 재생
+                </button>
+              )}
+              {activeGenreTracks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { play(activeGenreTracks, 0, activeGenre.label); setView('play'); }}
                   className={cn('inline-flex h-9 items-center gap-1.5 bg-accent px-4 text-[12.5px] font-semibold', isSwiss ? 'rounded-[5px] text-white' : 'rounded-full text-room')}
                 >
                   <Play className="size-3.5 fill-current" aria-hidden />전체 재생
@@ -765,8 +804,34 @@ function Finder({ taste }: { taste: TasteData | null }) {
               )}
             </div>
           </div>
+          {activeGenre.id === 'classical' && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="고전 피아노 세부 결">
+              <button
+                type="button"
+                aria-pressed={genreSub === 'all'}
+                onClick={() => setGenreSub('all')}
+                className={chipCls(genreSub === 'all')}
+              >
+                전체 {activeGenre.tracks.length}
+              </button>
+              {CLASSICAL_SUBS.map(s => {
+                const cnt = activeGenre.tracks.filter(t => t.sub === s.id).length;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={genreSub === s.id}
+                    onClick={() => setGenreSub(s.id)}
+                    className={chipCls(genreSub === s.id)}
+                  >
+                    {s.label} · {cnt}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className={cn('grid gap-x-8 border border-[var(--border-subtle)] bg-surface px-2 py-1 @[58rem]:grid-cols-2', isSwiss ? 'rounded-[6px]' : 'rounded-2xl')}>
-            {activeGenre.tracks.map((t, k) => <Hit key={t.id} list={activeGenre.tracks} k={k} />)}
+            {activeGenreTracks.map((t, k) => <Hit key={t.id} list={activeGenreTracks} k={k} />)}
           </div>
         </div>
       ) : genreCards.length > 0 && (
@@ -779,7 +844,7 @@ function Finder({ taste }: { taste: TasteData | null }) {
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => setGenre(c.id)}
+                  onClick={() => { setGenre(c.id); setGenreSub('all'); }}
                   className={cn(
                     'group relative flex min-h-[152px] flex-col justify-between overflow-hidden border p-4 text-left transition-all duration-200 hover:-translate-y-0.5',
                     isSwiss
@@ -942,7 +1007,21 @@ export function Home() {
     if (!daily || daily.day !== today() || !daily.list.length) daily = { day: today(), list: spread(dealt(tracks, today()).slice(0, 13)) };
     return daily.list;
   }, [tracks.length > 0]);                                  // eslint-disable-line react-hooks/exhaustive-deps
-  const piano = useMemo(() => (pianoShelf ??= spread(dealt(base.filter(t => t.group === 'keys' && !useStore.getState().ids.has(t.id)), today()))), [base]);
+  const pianoPool = useMemo(() => {
+    const likedIds = useStore.getState().ids;
+    const seen = new Set<string>();
+    const combined: Track[] = [];
+    for (const t of [
+      ...(taste?.discover ?? []).filter(t => t.category === 'classical' || t.group === 'keys'),
+      ...base.filter(t => t.group === 'keys'),
+    ]) {
+      if (seen.has(t.id) || likedIds.has(t.id)) continue;
+      seen.add(t.id);
+      combined.push(t);
+    }
+    return spread(dealt(combined, today()));
+  }, [base, taste, tracks.length]);
+  const piano = useMemo(() => pianoPool.slice(0, 30), [pianoPool]);
 
   const [failed, setFailed] = useState(false);
   const page = useStore(s => s.page);
@@ -1000,7 +1079,17 @@ export function Home() {
       : []),
     ...(account ?? []).map(sh => ({ shelf: sh })),
     ...(piano.length
-      ? [{ shelf: { key: 'piano', title: '피아노 추천', note: '차분하게 듣기 좋은 클래식 피아노 명곡', tracks: piano } }]
+      ? [{
+          shelf: {
+            key: 'piano',
+            title: '피아노 추천',
+            note: pianoPool.length > piano.length
+              ? `취향에 맞춘 고전 피아노 ${pianoPool.length}곡 중 오늘 고른 ${piano.length}곡`
+              : '취향에 맞춘 고전 피아노 · 클래식 명곡',
+            tracks: piano,
+            queue: pianoPool,
+          },
+        }]
       : []),
   ];
   const isSwiss = useStore(s => s.look === 'swiss');

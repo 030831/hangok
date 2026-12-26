@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
-import { recommend, readHistory, artistKey, similarTracks, buildCuratedMixes, matchesMood } from './src/discovery.ts';
+import { recommend, readHistory, artistKey, similarTracks, buildCuratedMixes, buildClassicalSubMixes, CLASSICAL_SUBS, matchesMood } from './src/discovery.ts';
 
 const taste = JSON.parse(readFileSync(new URL('../data/taste.json', import.meta.url)));
 const pool = taste.discover;
@@ -77,10 +77,56 @@ test('mood filters, gems mode, similarTracks, and curated mixes produce diverse 
 
   const mixes = buildCuratedMixes(pool, forgotten, library, library, 99);
   assert.equal(mixes.length, 4);
-  assert.ok(mixes.some(m => m.id === 'classical-piano'), 'includes dedicated classical piano mix');
+  const classicalMix = mixes.find(m => m.id === 'classical-piano');
+  assert.ok(classicalMix, 'includes dedicated classical piano mix');
+  assert.ok(classicalMix.tracks.length >= 28, 'classical mix offers a generous 30+ track concert queue instead of 14');
   for (const m of mixes) {
     assert.ok(m.tracks.length >= 6);
     assert.equal(m.covers.length, 4, `curated mix ${m.id} has 4 covers for 2x2 mosaic`);
     assert.equal(new Set(m.covers.map(c => c.cover)).size, m.covers.length, 'curated mix covers are distinct');
   }
+});
+
+test('classical piano catalog has 100+ verified tracks, 4 rich sub-mixes, and deep rotation', () => {
+  const classical = pool.filter(t => t.category === 'classical');
+  assert.ok(classical.length >= 100, `expected >= 100 classical tracks, got ${classical.length}`);
+  assert.equal(new Set(pool.map(t => t.id)).size, pool.length, 'no duplicate track IDs across taste.json');
+  assert.ok(new Set(classical.map(t => t.cover)).size >= 40, 'classical catalog spans 40+ distinct album covers');
+
+  const validSubs = new Set(CLASSICAL_SUBS.map(s => s.id));
+  for (const t of classical) {
+    assert.match(t.id, /^[a-zA-Z0-9]{22}$/, `valid Spotify track ID for ${t.title}`);
+    assert.match(t.cover, /^[0-9a-f]{24}$/, `valid 24-hex cover hash for ${t.title}`);
+    assert.match(t.len, /^\d+:\d{2}$/, `valid m:ss length for ${t.title}`);
+    assert.ok(t.alt && t.alt.length > 0, `Korean alt title present for ${t.title}`);
+    assert.ok(validSubs.has(t.sub), `valid classical sub-mood for ${t.title}`);
+  }
+
+  for (const sub of CLASSICAL_SUBS) {
+    const batch = recommend(classical, library, null, 'mix', [], [], 77, 20, 'classical', sub.id);
+    assert.equal(batch.length, 20, `sub-mood ${sub.id} returns 20 tracks`);
+    assert.ok(batch.every(t => t.sub === sub.id), `all tracks match sub-mood ${sub.id}`);
+  }
+
+  const subMixes = buildClassicalSubMixes(pool, library, library, 55);
+  assert.equal(subMixes.length, 4, 'builds 4 dedicated classical sub-theme mixes');
+  for (const m of subMixes) {
+    assert.ok(m.tracks.length >= 24, `classical sub-mix ${m.id} has >= 24 tracks`);
+    assert.equal(m.covers.length, 4, `classical sub-mix ${m.id} has 4 distinct mosaic covers`);
+  }
+
+  // Deep rotation across 6 refreshes should explore 100+ unique classical tracks
+  const visited = new Set();
+  let recent = [];
+  for (let spin = 0; spin < 6; spin++) {
+    const batch = recommend(classical, library, null, 'mix', [], recent, 100 + spin, 21, 'classical');
+    for (const t of batch) visited.add(t.id);
+    recent = [...new Set([...batch.map(t => t.id), ...recent])].slice(0, 120);
+  }
+  assert.ok(visited.size >= 100, `6 classical refreshes should surface >= 100 unique tracks, got ${visited.size}`);
+
+  // Similar tracks for Moonlight Sonata 3rd mvt (storm) should prioritize storm tracks
+  const moonlight3 = classical.find(t => t.id === '2OQzVmgl8WoNEYDdOLSEOf');
+  const sim = similarTracks(moonlight3, pool, library, 10);
+  assert.ok(sim.filter(t => t.sub === 'storm').length >= 7, 'similarTracks matches classical sub-vibe');
 });
