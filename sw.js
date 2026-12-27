@@ -1,7 +1,7 @@
 /* Service Worker for 한 곡 (PWA).
    Caches the app shell, hashed bundles, track catalogue, and album cover art so the installed app
    launches instantly on phones and laptops, while never interfering with Spotify OAuth or playback APIs. */
-const SHELL = 'hangok-shell-v23';
+const SHELL = 'hangok-shell-v25';
 const ART = 'hangok-art-v4';
 const MAX_ART = 360;
 
@@ -25,7 +25,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== SHELL && k !== ART).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => /^hangok-(?:shell|art)-v/.test(k) && k !== SHELL && k !== ART).map(k => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -34,6 +34,7 @@ self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+let artWrites = 0;
 async function trimArtCache() {
   const cache = await caches.open(ART);
   const keys = await cache.keys();
@@ -57,19 +58,20 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Album cover images from Spotify image CDN: stale-while-revalidate
+  // Album cover URLs contain a content hash. Reuse them between visits.
   if (url.hostname === 'i.scdn.co') {
     event.respondWith(
       caches.open(ART).then(async cache => {
         const hit = await cache.match(req);
-        const fetching = fetch(req).then(res => {
-          if (res.ok || res.type === 'opaque') {
-            cache.put(req, res.clone());
-            trimArtCache();
-          }
-          return res;
-        }).catch(() => hit);
-        return hit || fetching;
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok || res.type === 'opaque') {
+          const saveArt = cache.put(req, res.clone()).then(() => {
+            if (artWrites++ % 16 === 0) return trimArtCache();
+          });
+          event.waitUntil(saveArt.catch(() => {}));
+        }
+        return res;
       }),
     );
     return;

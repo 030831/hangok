@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Dices, HardDrive, LoaderCircle
 import { KEY, saved, useStore, cn, type Track } from '../store';
 import { albumName, cover, headline, next, nextIndex, pad, play, setView, subline, toggle } from '../player';
 import { dealt, search, shelves as accountShelves, shuffled, spread, today, type Shelf } from '../catalogue';
-import { CLASSICAL_SUBS, type ClassicalSub } from '../discovery';
+import { searchKey, CLASSICAL_SUBS, type ClassicalSub } from '../discovery';
 import { reportStage } from '../bridge';
 import { By, Heart } from './ui';
 
@@ -232,7 +232,7 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) step(dx < 0 ? 1 : -1);
   };
 
-  const slots = [-2, -1, 0, 1, 2].map(offset => {
+  const slots = [-2, -1, 0, 1, 2].filter(i => i >= -Math.floor((n-1)/2) && i <= Math.floor(n/2)).map(offset => {
     const idx = (pickIdx + offset + n) % n;
     return { offset, idx, track: list[idx] };
   });
@@ -248,7 +248,7 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
 
   return (
     <section
-      aria-label="오늘의 바이닐 크레이트"
+      aria-label="오늘의 레코드"
       className={cn(
         'relative overflow-hidden border p-4 transition-colors sm:p-6',
         isSwiss
@@ -270,7 +270,7 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
       <div className="relative mb-4 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div className="flex items-center gap-2.5 text-[12.5px] font-semibold text-ink/85">
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-          <span>오늘의 바이닐 크레이트</span>
+          <span>오늘의 레코드</span>
           <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--faint)]">
             {String(pickIdx + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
           </span>
@@ -322,19 +322,19 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        className="relative mx-auto flex h-[12.25rem] items-center justify-center overflow-hidden [--cf-unit:0.78] sm:h-[15rem] sm:[--cf-unit:0.92] xl:[--cf-unit:1]"
+        className="crate-stage relative mx-auto flex h-[12.25rem] items-center justify-center overflow-hidden [--cf-unit:0.78] sm:h-[15rem] sm:[--cf-unit:0.92] xl:[--cf-unit:1]"
         style={{ perspective: '1050px' }}
       >
         {slots.map(({ offset, idx, track }) => {
           const isCenter = offset === 0;
           const abs = Math.abs(offset);
           const tx = txFor(offset);
-          const rotY = offset * -34;
+          const rotY = offset * -26;
           const scale = isCenter ? 1 : abs === 1 ? 0.8 : 0.62;
-          const opacity = isCenter ? 1 : abs === 1 ? 0.72 : 0.34;
+          const opacity = isCenter ? 1 : abs === 1 ? .88 : .61;
           return (
             <button
-              key={`${track.id}-${offset}`}
+              key={track.id}
               type="button"
               onClick={() => {
                 if (isCenter) {
@@ -347,7 +347,7 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
               }}
               aria-label={isCenter ? `${headline(track)} 턴테이블에 올리기` : `${headline(track)} 선택`}
               className={cn(
-                'group absolute size-[9.5rem] outline-none transition-all duration-500 ease-soft sm:size-[11.75rem]',
+                'group absolute size-[9.5rem] outline-none transition-[opacity,transform] duration-500 ease-soft sm:size-[11.75rem]',
                 isSwiss ? 'rounded-[2px]' : 'rounded-[6px]',
                 abs === 2 && 'max-[640px]:hidden',
               )}
@@ -394,7 +394,7 @@ function CrateFlow({ list, pickIdx, onSelect }: { list: Track[]; pickIdx: number
             className="min-w-0 text-center @[34rem]:text-left"
           >
             <p className="truncate text-[12px] text-[var(--muted)]">
-              {albumName(t)} <span className="mx-1.5 text-ink/25">·</span>
+              {albumName(t) !== headline(t) && <>{albumName(t)} <span className="mx-1.5 text-ink/25">·</span></>}
               <span className="font-mono text-[11px] tabular-nums text-accent">{t.len}</span>
             </p>
             <h2 className="type-display mt-1 truncate text-[clamp(1.55rem,3.1cqw,2.35rem)] leading-[1.08] text-ink">{headline(t)}</h2>
@@ -559,7 +559,7 @@ const GENRE_STOCK: Record<string, string> = {
   indie: '#603152',
   rap_rock: '#612d2d',
   jpop: '#3a4178',
-  jazz: '#224f47',
+  jazz: '#224f47', electronic: '#593a73',
 };
 
 function Finder({ taste }: { taste: TasteData | null }) {
@@ -572,6 +572,12 @@ function Finder({ taste }: { taste: TasteData | null }) {
   const isSwiss = useStore(s => s.look === 'swiss');
   const topArtists = useTopArtists(library, 5);
   const [q, setQ] = useState('');
+  const [limit,setLimit] = useState(36);
+  const index = useMemo(() => local.map(t => searchKey(t)),[local]);
+  const reveal = (length:number) => length > limit && (
+    <button type="button" className="more-songs" onClick={() => setLimit(n => n + 36)}>
+      {Math.min(36,length-limit)}곡 더 보기 · {limit} / {length}
+    </button>);
   const [genre, setGenre] = useState<string | null>(null);
   const [genreSub, setGenreSub] = useState<ClassicalSub | 'all'>('all');
   const [hits, setHits] = useState<Track[] | null>(null);
@@ -617,16 +623,14 @@ function Finder({ taste }: { taste: TasteData | null }) {
   }, [activeGenre, genreSub]);
 
   useEffect(() => {
+    setLimit(36);
     const text = q.trim();
     const mine = ++turn.current;
     if (!text) { setHits(null); setState({ busy: false, more: false, error: '' }); return; }
     setGenre(null);
     if (!linked) {
-      const tokens = text.toLowerCase().split(/\s+/);
-      setHits(local.filter(t => {
-        const key = [t.title, t.alt, t.album, ...t.artists].join(' ').toLowerCase();
-        return tokens.every(word => key.includes(word));
-      }));
+      const tokens = text.normalize('NFKC').toLowerCase().split(/\s+/);
+      setHits(local.filter((_,i) => tokens.every(word => index[i].includes(word))));
       setState({ busy: false, more: false, error: '' });
       return;
     }
@@ -638,7 +642,7 @@ function Finder({ taste }: { taste: TasteData | null }) {
       setState({ busy: false, more: found.more, error: found.error ?? '' });
     }, 320);
     return () => clearTimeout(timer);
-  }, [q, linked, local]);
+  }, [q, linked, local, index]);
 
   const more = async () => {
     const mine = turn.current, have = hits ?? [];
@@ -725,9 +729,10 @@ function Finder({ taste }: { taste: TasteData | null }) {
               </button>
             </div>
             <div className={cn('grid gap-x-8 border border-[var(--border-subtle)] bg-surface px-2 py-1 @[58rem]:grid-cols-2', isSwiss ? 'rounded-[6px]' : 'rounded-2xl')}>
-              {hits.map((t, k) => <Hit key={t.id} list={hits} k={k} />)}
+              {hits.slice(0,limit).map((t, k) => <Hit key={t.id} list={hits} k={k} />)}
             </div>
-            {state.more && (
+            {reveal(hits.length)}
+            {state.more && hits.length <= limit && (
               <div className="flex justify-center">
                 <button type="button" disabled={state.busy} onClick={more} className={cn('h-9 border border-[var(--border-subtle)] px-4 font-mono text-[12px] tracking-[0.06em] text-ink/80 transition-colors hover:border-accent/55 hover:text-accent disabled:opacity-50', isSwiss ? 'rounded-[5px]' : 'rounded-full')}>
                   10곡 더 보기
@@ -831,66 +836,23 @@ function Finder({ taste }: { taste: TasteData | null }) {
             </div>
           )}
           <div className={cn('grid gap-x-8 border border-[var(--border-subtle)] bg-surface px-2 py-1 @[58rem]:grid-cols-2', isSwiss ? 'rounded-[6px]' : 'rounded-2xl')}>
-            {activeGenreTracks.map((t, k) => <Hit key={t.id} list={activeGenreTracks} k={k} />)}
+            {activeGenreTracks.slice(0,limit).map((t, k) => <Hit key={t.id} list={activeGenreTracks} k={k} />)}
           </div>
         </div>
       ) : genreCards.length > 0 && (
         <div className="grid gap-3.5 border-t border-[var(--border-subtle)] pt-4">
           <h2 className="font-sans text-[1.2rem] font-bold tracking-[-0.025em] text-ink">장르별 둘러보기</h2>
-          <div className="grid gap-3.5 sm:grid-cols-2 @[58rem]:grid-cols-3">
-            {genreCards.map(c => {
-              const tint = GENRE_STOCK[c.id] ?? '#4c3e35';
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => { setGenre(c.id); setGenreSub('all'); }}
-                  className={cn(
-                    'group relative flex min-h-[152px] flex-col justify-between overflow-hidden border p-4 text-left transition-all duration-200 hover:-translate-y-0.5',
-                    isSwiss
-                      ? 'rounded-[6px] border-[var(--border-strong)] bg-surface-2 pl-5 hover:border-ink'
-                      : 'rounded-[16px] border-[var(--border-subtle)] bg-surface hover:border-[var(--border-strong)]',
-                  )}
-                  style={isSwiss ? undefined : {
-                    background: `radial-gradient(85% 90% at 100% 100%, color-mix(in srgb, ${tint} 56%, transparent), transparent 70%), var(--surface)`,
-                  }}
-                >
-                  {isSwiss && <i aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: tint }} />}
-                  <div className="relative z-10 flex items-start justify-between gap-2">
-                    <h3 className="font-sans text-[1.15rem] font-bold leading-tight tracking-[-0.02em] text-ink transition-colors group-hover:text-accent">{c.label}</h3>
-                    <span
-                      className={cn(
-                        'shrink-0 border border-[var(--border-subtle)] bg-ink/[0.04] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--muted)]',
-                        isSwiss ? 'rounded-[4px]' : 'rounded-full',
-                      )}
-                    >
-                      {c.tracks.length}곡
-                    </span>
-                  </div>
-                  <div className="relative z-10 mt-3 flex items-end justify-between gap-3">
-                    <p className="line-clamp-2 max-w-[20ch] text-[12px] leading-relaxed text-[var(--muted)]">{c.desc}</p>
-                    {c.covers.length > 0 && (
-                      <div className="relative flex shrink-0 items-end -space-x-7 pb-0.5 pr-1">
-                        {c.covers.map((tr, ci) => (
-                          <span
-                            key={tr.id}
-                            className={cn(
-                              'size-14 overflow-hidden bg-ink/10 shadow-[0_10px_20px_-8px_rgb(0_0_0/0.7)] ring-1 transition-transform duration-300 ease-soft sm:size-[3.75rem]',
-                              isSwiss ? 'rounded-[2px] ring-black/15' : 'rounded-[5px] ring-white/15',
-                              ci === 0 && '-rotate-6 group-hover:-translate-x-1.5 group-hover:-rotate-12',
-                              ci === 1 && 'z-10 translate-y-[-3px] rotate-0 group-hover:-translate-y-2',
-                              ci === 2 && 'rotate-6 group-hover:translate-x-1.5 group-hover:rotate-12',
-                            )}
-                          >
-                            <img src={cover(tr, '1e02')} alt="" loading="lazy" className="size-full object-cover" />
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+          <div className="record-genres">
+            {genreCards.map(c => (
+              <button key={c.id} type="button" data-genre={c.id}
+                style={{'--stock':GENRE_STOCK[c.id]} as React.CSSProperties}
+                onClick={() => { setLimit(36); setGenre(c.id); setGenreSub('all'); }}>
+                <span className="genre-heading">{c.label}<small>{c.tracks.length}곡</small></span>
+                <span className="genre-sleeves" aria-hidden>
+                  {c.covers.map(tr => <img key={tr.id} alt="" loading="lazy" decoding="async" src={cover(tr,'1e02')}/>)}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -994,19 +956,21 @@ export function Home() {
   const base = useStore(s => s.base);
   const linked = useStore(s => s.linked);
   const [account, setAccount] = useState<Shelf[] | null>(null);
+  const [attempt,setAttempt] = useState(0);
   const [taste, setTaste] = useState<TasteData | null>(null);
   const [pickIdx, setPickIdx] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setFailed(false);
     loadTaste().then(d => { if (alive) { setTaste(d); setFailed(!d?.discover?.length); } });
     return () => { alive = false; };
-  }, []);
+  }, [attempt]);
 
   const again = useMemo(() => {
-    if (!daily || daily.day !== today() || !daily.list.length) daily = { day: today(), list: spread(dealt(tracks, today()).slice(0, 13)) };
+    if (!daily || daily.day !== today() || !daily.list.length || daily.list.some(t => !tracks.includes(t)) || daily.list.length < Math.min(13,tracks.length)) daily = { day: today(), list: spread(dealt(tracks, today()).slice(0, 13)) };
     return daily.list;
-  }, [tracks.length > 0]);                                  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tracks]);                                  // eslint-disable-line react-hooks/exhaustive-deps
   const pianoPool = useMemo(() => {
     const likedIds = useStore.getState().ids;
     const seen = new Set<string>();
@@ -1023,6 +987,7 @@ export function Home() {
   }, [base, taste, tracks.length]);
   const piano = useMemo(() => pianoPool.slice(0, 30), [pianoPool]);
 
+  useEffect(() => { if (pickIdx >= again.length) setPickIdx(0); }, [pickIdx,again.length]);
   const [failed, setFailed] = useState(false);
   const page = useStore(s => s.page);
   useEffect(() => { pane.current?.scrollTo(0, 0); }, [page]);
@@ -1100,19 +1065,22 @@ export function Home() {
   return (
     <main className="@container min-h-0">
       <div className={cn('grid h-full min-h-0 grid-cols-[minmax(0,1fr)]', page === '보관함' && '@[68rem]:grid-cols-[minmax(0,1fr)_clamp(19rem,26cqw,23.5rem)] @[68rem]:gap-x-5')}>
-        <div ref={pane} className="thin-scroll pointer-events-auto min-h-0 overflow-y-auto overscroll-contain px-[clamp(1rem,2.3vw,2.5rem)] pb-8 pt-3 sm:pt-3.5">
-          <div className="mx-auto grid max-w-[80rem] grid-cols-[minmax(0,1fr)] gap-y-4 sm:gap-y-5">
+        <div ref={pane} className="catalog-pane thin-scroll pointer-events-auto min-h-0 overflow-y-auto overscroll-contain px-[clamp(1rem,2.3vw,2.5rem)] pb-8 pt-3 sm:pt-3.5">
+          <div className="mx-auto grid max-w-[82rem] grid-cols-[minmax(0,1fr)] gap-y-4 sm:gap-y-5">
             <div hidden={page !== '발견'} className="min-w-0">
               {taste && hasDiscover ? <Discovery taste={taste} /> :
-                <p className="py-5">{failed ? '추천을 불러오지 못했어요. 새로고침하거나 보관함을 확인해 주세요.' : '추천을 불러오는 중입니다.'}</p>}
+                <div role="status" className="empty-discovery">
+                  {failed ? <>추천을 불러오지 못했어요.<button className="more-songs" onClick={() => { tastePromise=null; setAttempt(n=>n+1); }}>다시 시도</button></>
+                  : <><LoaderCircle className="size-5 animate-spin"/>추천을 고르고 있어요</>}
+                </div>}
             </div>
             {page === '검색' && (
-              <motion.div key="page-search" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.2, 0.75, 0.2, 1] }} className="min-w-0">
+              <motion.div data-surface="search" key="page-search" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.2, 0.75, 0.2, 1] }} className="min-w-0">
                 <Finder taste={taste} />
               </motion.div>
             )}
             {page === '보관함' && (
-              <motion.div key="page-library" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.2, 0.75, 0.2, 1] }} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-y-4 sm:gap-y-5">
+              <motion.div data-surface="library" key="page-library" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.2, 0.75, 0.2, 1] }} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-y-4 sm:gap-y-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-x-3">
                   <h1 className="type-display text-[1.75rem] leading-none text-ink sm:text-[2.05rem]">보관함</h1>
@@ -1123,7 +1091,7 @@ export function Home() {
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => useStore.setState({ dataOpen: true })}
+                    aria-label="내 데이터 불러오기 및 관리" onClick={() => useStore.setState({ dataOpen: true })}
                     className={cn(
                       'inline-flex h-9 shrink-0 items-center gap-1.5 border border-[var(--border-subtle)] bg-ink/[0.035] px-3 text-[12px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-ink',
                       isSwiss ? 'rounded-[5px]' : 'rounded-full',
@@ -1173,7 +1141,7 @@ export function Home() {
               )}
 
               {again.length > 0 && (
-                <CrateFlow list={again} pickIdx={pickIdx} onSelect={setPickIdx} />
+                <CrateFlow list={again} pickIdx={Math.min(pickIdx,again.length-1)} onSelect={setPickIdx} />
               )}
               <CrateLenses tracks={tracks} />
 

@@ -1,16 +1,16 @@
-import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronLeft, ChevronRight, CircleMinus, Dices, Disc3, LayoutGrid, Library, List, Pause, Play, Radio, RefreshCw, Search, Shuffle, SlidersHorizontal, Sparkles, Undo2, X } from 'lucide-react';
-import { drop, save, saved, useStore, cn } from '../store';
+import { useMemo, useState, useEffect } from 'react';
+import { RecordFeature } from './RecordFeature';
+import { motion } from 'motion/react';
+import { ChevronDown, CircleMinus, Dices, LayoutGrid, Library, List, Pause, Play, Radio, RefreshCw, Search, Shuffle, SlidersHorizontal, Sparkles, Undo2, X } from 'lucide-react';
+import { KEY, drop, save, saved, useStore, cn } from '../store';
 import { byline, cover, headline, play, setView, toggle } from '../player';
-import { search, shuffled, spread, today } from '../catalogue';
+import { search, shuffled, today } from '../catalogue';
 import {
-  artistKey,
+  artistKey, whyTrack, searchKey,
   buildClassicalSubMixes,
   buildCuratedMixes,
   CLASSICAL_SUBS,
   isClassicalTrack,
-  readHistory,
   recommend,
   similarTracks,
   type ClassicalSub,
@@ -22,12 +22,12 @@ import {
 import { Heart } from './ui';
 import { VortexPortal } from './Vortex';
 
-const HISTORY = 'hangok.privateHistory.1';
+const HISTORY = KEY.history;
 const HIDDEN = 'hangok.hide.1';
-const RECENT = 'hangok.discovery.2';
+const RECENT = 'hangok.discovery.3';
 const modes: readonly [Mode, string][] = [
   ['mix', '취향 믹스'],
-  ['new', '안 들은 곡'],
+  ['new', '익숙한 가수'],
   ['artist', '새 아티스트'],
   ['gems', '숨은 명곡'],
 ];
@@ -46,7 +46,7 @@ const SHORT_CAT: Record<string, string> = {
   indie: '외국 팝·인디',
   score: 'OST',
   jpop: 'J-Rock',
-  jazz: '재즈·로파이',
+  jazz: '재즈·로파이', electronic:'일렉트로닉',
 };
 const SHORT_SUB: Record<ClassicalSub, string> = {
   storm: '격정·기교',
@@ -112,6 +112,9 @@ export function Discovery({
   const [composerFilter, setComposerFilter] = useState('all');
   const [catalogQuery, setCatalogQuery] = useState('');
   const [spin, setSpin] = useState(0);
+  const [visible,setVisible] = useState(36);
+  useEffect(() => setVisible(36),[cat,mood,mode,catalogQuery,composerFilter,browseAll,classicalSub]);
+  const [showMoods, setShowMoods] = useState(false);
   const [settings, setSettings] = useState(false);
   const [message, setMessage] = useState('');
   const [reading, setReading] = useState(false);
@@ -124,7 +127,7 @@ export function Discovery({
   const inClassical = mood === 'classical' || cat === 'classical';
   const activeClassicalSub: ClassicalSub | 'all' = inClassical ? classicalSub : 'all';
 
-  // Unified real playable track pool across all 7 genres (including 164 classical piano masterpieces) + forgotten gems + extra Spotify hits
+  // Merge public metadata and any optional local additions by Spotify ID.
   const allPool = useMemo(() => {
     const libIds = new Set(tracks.map(t => t.id));
     const forgottenPool: PickTrack[] = (taste.forgotten ?? []).map(t => ({
@@ -160,15 +163,12 @@ export function Discovery({
     [cat, allPool],
   );
 
-  // Scoped classical/category catalog when user toggles "전체 N곡 보기" — spread apart so identical album covers never bunch up
-  const scopedCatalog = useMemo(() => {
-    const hiddenSet = new Set(hidden);
-    const baseList = inClassical ? classicalPool : pool;
-    const bySub = activeClassicalSub === 'all'
-      ? baseList
-      : baseList.filter(t => t.sub === activeClassicalSub);
-    return spread(bySub.filter(t => !hiddenSet.has(t.id))) as PickTrack[];
-  }, [inClassical, classicalPool, pool, activeClassicalSub, hidden]);
+  // The highlighted song, the shelf and the full queue all draw from
+  // this exact sequence, including the exclusions for the current round.
+  const scopedCatalog = useMemo(
+    () => recommend(pool,tracks,profile,mode,hidden,recent,today()+spin,pool.length,mood,activeClassicalSub),
+    [pool,tracks,profile,mode,hidden,recent,spin,mood,activeClassicalSub],
+  );
 
   const composerCounts = useMemo(() => {
     const counts: Record<string, number> = { all: scopedCatalog.length };
@@ -193,56 +193,47 @@ export function Discovery({
     if (q) {
       const tokens = q.split(/\s+/);
       list = list.filter(t => {
-        const hay = [t.alt, t.title, t.album, t.note, ...t.artists].join(' ').toLowerCase();
+        const hay = searchKey(t);
         return tokens.every(tok => hay.includes(tok));
       });
     }
-    return spread(list) as PickTrack[];
+    return list;
   }, [scopedCatalog, inClassical, composerFilter, catalogQuery]);
 
   const batchSize = inClassical ? 21 : cat === 'all' ? 16 : 11;
-  const batch = useMemo(
-    () => recommend(pool, tracks, profile, mode, hidden, recent, today() + spin, batchSize, mood, activeClassicalSub),
-    [pool, tracks, profile, mode, hidden, recent, spin, batchSize, mood, activeClassicalSub],
-  );
-  const curatedMixes = useMemo(
-    () => (inClassical
-      ? buildClassicalSubMixes(taste.discover, base, tracks, today() + spin)
-      : buildCuratedMixes(taste.discover, taste.forgotten ?? [], base, tracks, today() + spin)),
-    [inClassical, taste, base, tracks, spin],
-  );
-  const similar = useMemo(
-    () => similarTracks(activeTrack, allPool, tracks, 10),
-    [activeTrack, allPool, tracks],
-  );
+  const batch = useMemo(() => scopedCatalog.slice(0,batchSize), [scopedCatalog,batchSize]);
+  const reserve = useMemo(() => scopedCatalog.slice(batchSize), [scopedCatalog,batchSize]);
+  const curatedMixes = useMemo(() => {
+    if (browseAll || cat !== 'all' || (mood !== 'all' && mood !== 'classical')) return [];
+    return inClassical
+      ? buildClassicalSubMixes(reserve, [], tracks, today()+spin)
+      : buildCuratedMixes(reserve, [], [], tracks, today()+spin);
+  }, [reserve, browseAll, cat, mood, inClassical, tracks, spin]);
+  const similar = useMemo(() => {
+    if (browseAll) return [];
+    const used = new Set(curatedMixes.flatMap(m => m.tracks.map(t => t.id)));
+    const target = allPool.find(t => t.id === activeTrack?.id) ?? activeTrack;
+    return similarTracks(target, reserve.filter(t => !used.has(t.id)),tracks,10);
+  }, [activeTrack,reserve,curatedMixes,browseAll,allPool,tracks]);
 
   const [spot, setSpot] = useState(0);
   const [rows, setRows] = useState(() => saved('hangok.rows', false));
   const index = spot < batch.length ? spot : 0;
   const first = batch[index];
   const change = (step: number) => setSpot((index + step + batch.length) % batch.length);
-  const seenArtists = useMemo(() => new Set(tracks.flatMap(t => t.artists.map(artistKey))), [tracks]);
-  const why = first && (
-    first.source === 'forgotten'
-      ? first.note
-      : first.category === 'classical' && first.note
-        ? first.note
-        : profile && (profile.artists[artistKey(first.artists[0])] ?? 0) >= 2
-          ? '청취 기록에서 자주 들은 아티스트예요.'
-          : seenArtists.has(artistKey(first.artists[0])) ? '보관함에 있는 아티스트의 곡이에요.' : first.note
-  );
+  const why = first && whyTrack(first,tracks,profile);
   const label = (t: PickTrack) => cats.find(c => c.id === t.category)?.label;
   const shortLabel = (t: PickTrack) => {
     if (inClassical && t.sub) return SHORT_SUB[t.sub];
     return (t.category && SHORT_CAT[t.category]) || label(t) || (t.source === 'forgotten' ? '숨은 명곡' : t.len);
   };
-  const divePool = inClassical ? scopedCatalog : (pool.length ? pool : tracks);
+  const divePool = browseAll ? filteredCatalog : scopedCatalog;
   const isFirstPlaying = !!first && current === first.id && playing;
-  const canBrowseAll = scopedCatalog.length > batch.length;
+  const canBrowseAll = browseAll || scopedCatalog.length > batch.length;
 
   function start(i: number) {
     if (current === batch[i].id) return toggle();
-    const queue = [...batch.slice(index), ...batch.slice(0, index)];
+    const queue = [...batch.slice(index), ...batch.slice(0, index), ...reserve];
     play(queue, (i - index + batch.length) % batch.length, inClassical ? '고전 피아노 발견' : '발견');
   }
 
@@ -269,21 +260,32 @@ export function Discovery({
 
   const hide = (ids: string[]) => { setHidden(ids); save(HIDDEN, ids); };
   function refresh() {
-    const seen = [...new Set([...batch.map(t => t.id), ...recent])].slice(0, 120);
+    const seen = [...new Set([...batch.map(t => t.id), ...recent])];
     setRecent(seen);
     save(RECENT, seen);
     setSpot(0);
     setSpin(n => n + 1);
   }
+  function resetRound() {
+    setRecent([]); drop(RECENT); setSpin(0); setSpot(0); setBrowseAll(false);
+  }
   async function upload(file: File) {
     setReading(true);
     setMessage('기록을 읽고 있어요…');
     try {
-      const data = await readHistory(file);
+      // Decoding a large ZIP must not stall the record, the UI or the player.
+      const worker = new Worker(new URL('../history.worker.ts', import.meta.url), { type:'module' });
+      const data = await new Promise<HistoryProfile>((resolve,reject) => {
+        worker.onmessage = e => e.data ? resolve(e.data) : reject();
+        worker.onerror = reject;
+        worker.postMessage(file);
+      }).finally(() => worker.terminate());
       setProfile(data);
+      resetRound();
       save(HISTORY, data);
-      setMessage(saved(HISTORY, null) ? '' : '저장 공간이 부족해 이 화면에서만 적용됩니다.');
-    } catch { setMessage('Spotify 확장 스트리밍 기록 ZIP인지 확인해 주세요. 최대 48MB까지 읽을 수 있어요.'); } finally { setReading(false); }
+      const persisted = saved<HistoryProfile|null>(HISTORY,null);
+      setMessage(JSON.stringify(data) === JSON.stringify(persisted) ? '청취 기록을 적용했어요.' : '저장 공간이 부족해 이 화면에서만 적용됩니다.');
+    } catch { setMessage('Spotify 계정 데이터 또는 확장 스트리밍 기록 ZIP인지 확인해 주세요. 최대 48MB까지 읽을 수 있어요.'); } finally { setReading(false); }
   }
   async function expand() {
     setBusy(true);
@@ -331,7 +333,7 @@ export function Discovery({
     const isCurrent = current === t.id;
     const isPlaying = isCurrent && playing;
     return (
-      <div key={t.id} className="song" data-current={isCurrent} data-playing={isPlaying ? 'true' : undefined}>
+      <div key={t.id} data-track={t.id} className="song" data-current={isCurrent} data-playing={isPlaying ? 'true' : undefined}>
         {isSwiss && (
           <span className="song-catalog-idx">{String(orderIndex + 1).padStart(2, '0')}</span>
         )}
@@ -351,7 +353,7 @@ export function Discovery({
           </span>
         </button>
         <div className="song-meta">
-          <span className="genre-chip">{shortLabel(t)}</span>
+          <span className="genre-chip">{t.style || shortLabel(t)}</span>
           <div className="flex shrink-0 items-center gap-1.5">
             <span>{t.len}</span>
             <Heart t={t} className="save-song" />
@@ -375,7 +377,7 @@ export function Discovery({
     const isCurrent = current === t.id;
     const isPlaying = isCurrent && playing;
     return (
-      <div key={t.id} className="song" data-current={isCurrent}>
+      <div key={t.id} data-track={t.id} className="song" data-current={isCurrent}>
         <button type="button" className="song-start" onClick={onPlay}>
           <span className={cn('hidden w-7 shrink-0 font-mono text-[11px] tabular-nums sm:inline', isCurrent ? 'text-accent font-semibold' : 'text-[var(--faint)]')}>
             {String(orderIndex + 1).padStart(2, '0')}
@@ -411,68 +413,40 @@ export function Discovery({
 
   return (
     <section aria-label="맞춤 추천" className="discovery min-w-0">
-      {/* Clean Editorial Discovery Header */}
-      <div className="discovery-head mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
-          <h1 className="type-display text-[1.75rem] leading-none text-ink sm:text-[2.05rem]">발견</h1>
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 border border-[var(--border-subtle)] bg-ink/[0.035] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]',
-              isSwiss ? 'rounded-[4px]' : 'rounded-full',
-            )}
-          >
-            <i className={cn('size-1.5 rounded-full', profile ? 'bg-accent' : 'bg-ink/38')} aria-hidden />
-            {inClassical
-              ? `고전 피아노 ${classicalPool.length}곡 큐레이션`
-              : profile ? `청취 기록 반영 · ${allPool.length}곡` : `${allPool.length}곡 큐레이션`}
-          </span>
+      <h1 className="sr-only">발견</h1>
+      <div className="discovery-head">
+        <div role="group" aria-label="추천 방식" className="mode-switch">
+          {modes.map(([id,title]) => (
+            <button key={id} type="button" disabled={busy} aria-pressed={mode === id}
+              onClick={() => { setMode(id); setSpot(0); setStatus(''); setCatalogQuery(''); setBrowseAll(false); }}>
+              {title}
+            </button>
+          ))}
         </div>
         <div className="mix-controls">
-          <div className="mode-switch">
-            {modes.map(([id, title]) => (
-              <button
-                key={id}
-                type="button"
-                disabled={busy}
-                aria-pressed={mode === id}
-                onClick={() => { setMode(id); setSpot(0); setStatus(''); }}
-              >
-                {title}
-              </button>
-            ))}
-          </div>
           <label className="genre-picker">
             <span>{cats.find(c => c.id === cat)?.label ?? '모든 장르'}</span>
             <ChevronDown size={14} aria-hidden />
-            <select
-              aria-label="추천 장르"
-              value={cat}
-              disabled={busy}
+            <select aria-label="추천 장르" value={cat} disabled={busy}
               onChange={e => {
-                const nextCat = e.target.value;
-                setCat(nextCat);
-                setSpot(0);
-                setStatus('');
-                if (nextCat !== 'classical' && mood !== 'classical') {
-                  setBrowseAll(false);
-                  setComposerFilter('all');
-                  setCatalogQuery('');
-                }
-              }}
-            >
+                setCat(e.target.value); setMood('all'); setClassicalSub('all');
+                setBrowseAll(false); setSpot(0); setComposerFilter('all'); setCatalogQuery(''); setStatus('');
+              }}>
               <option value="all">모든 장르</option>
               {cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
-          <button type="button" className="history-button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
-            <SlidersHorizontal size={14} aria-hidden />
-            {profile ? '기록 적용 중' : '내 청취 기록'}
+          <button type="button" className="history-button" aria-expanded={showMoods} onClick={() => setShowMoods(!showMoods)}>
+            <SlidersHorizontal size={14} aria-hidden/>{mood==='all' ? '무드' : moods.find(m => m[0] === mood)?.[1]}
+          </button>
+          <button type="button" className="history-button profile-button" aria-expanded={settings} data-active={!!profile} onClick={() => setSettings(!settings)}>
+            <i aria-hidden/>{profile ? '기록 적용 중' : '내 청취 기록'}
           </button>
         </div>
       </div>
 
       {/* Compact Mood Filter Strip */}
-      <div className="mood-bar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="무드 필터">
+      <div hidden={!showMoods} className="mood-bar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent)] [scrollbar-width:none] sm:pr-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="무드 필터">
         {moods.map(([id, text]) => {
           const on = mood === id;
           return (
@@ -481,7 +455,7 @@ export function Discovery({
               type="button"
               aria-pressed={on}
               onClick={() => {
-                setMood(id);
+                setMood(id); setCat('all'); setClassicalSub('all'); setShowMoods(false);
                 setSpot(0);
                 if (id !== 'classical' && cat !== 'classical') {
                   setBrowseAll(false);
@@ -568,10 +542,10 @@ export function Discovery({
           )}
         >
           <p className="font-semibold">
-            {profile ? `${profile.ids.length.toLocaleString()}곡 · 30초 이상 재생 ${profile.plays.toLocaleString()}회` : '기본 추천은 보관함과 장르 큐레이션 데이터를 참고해요.'}
+            {profile ? `${(profile.unique ?? profile.ids.length).toLocaleString()}곡 · 저장한 곡 ${(profile.saved ?? 0).toLocaleString()}곡 · 30초 이상 재생 ${profile.plays.toLocaleString()}회` : '기본 추천은 보관함과 장르 큐레이션 데이터를 참고해요.'}
           </p>
           <p className="mt-1 text-[var(--muted)]">
-            Spotify 확장 스트리밍 기록 ZIP을 선택하면 이 브라우저에 곡 ID와 아티스트별 집계만 저장해요. 원본 파일은 업로드하지 않아요.
+            Spotify 계정 데이터 또는 확장 스트리밍 기록 ZIP을 선택하세요. 가수·곡명과 취향 집계는 이 브라우저에만 저장해요. ZIP 원본은 전송하지 않아요.
           </p>
           <input
             className={cn(
@@ -586,105 +560,33 @@ export function Discovery({
           />
           {message && <p role="status" className="mt-2 text-[12.5px] text-accent">{message}</p>}
           {profile && (
-            <button type="button" disabled={reading} className="mt-3 text-[12.5px] font-medium text-[var(--muted)] underline hover:text-ink" onClick={() => { drop(HISTORY); setProfile(null); setMessage(''); }}>
-              이 기기에서 기록 삭제
+            <button type="button" disabled={reading} className="mt-3 text-[12.5px] font-medium text-[var(--muted)] underline hover:text-ink" onClick={() => { drop(HISTORY); save(KEY.skipLocal,true); setProfile(null); resetRound(); setMessage(''); }}>
+              브라우저에서 기록 삭제
             </button>
           )}
         </div>
       )}
 
       {mode !== 'mix' && (
-        <p className="mb-2.5 text-[12px] text-[var(--muted)]">
-          {mode === 'gems'
-            ? '보관함에 아직 없는 숨은 명곡과 새로운 결의 곡을 우선으로 골랐어요.'
-            : `${profile ? '청취 기록과 보관함' : '보관함'}에 없는 ${mode === 'new' ? '곡' : '아티스트'}만 표시해요.${!profile ? ' 내 청취 기록에서 ZIP을 추가할 수 있어요.' : ''}`}
+        <p className="mb-3 text-[13px] text-[var(--muted)]">
+          {mode === 'gems' ? '평소 덜 듣던 가수와 장르를 조금 더 섞었어요.' :
+            mode === 'new' ? '이미 아는 가수의 곡 중 기록과 보관함에 없는 곡을 골랐어요.' :
+              '청취 기록과 보관함에 없는 아티스트를 모았어요.'}
         </p>
       )}
 
-      {first ? (
-        <article className="spotlight" data-genre={first.category || 'ballad'}>
-          <div className="spotlight-top">
-            <div className="spotlight-kicker">
-              <Disc3 size={14} className={isFirstPlaying ? 'animate-turn' : undefined} aria-hidden />
-              <span>{inClassical ? '고전 피아노 큐레이션' : '오늘의 발견'}</span>
-              {(inClassical && first.sub ? SHORT_SUB[first.sub] : (label(first) || (first.source === 'forgotten' ? '숨은 명곡' : ''))) && (
-                <span className="spotlight-badge">
-                  {inClassical && first.sub ? SHORT_SUB[first.sub] : (label(first) ?? '숨은 명곡')}
-                </span>
-              )}
-            </div>
-            {batch.length > 1 && (
-              <div className="browse">
-                <button type="button" aria-label="이전 추천곡 보기" onClick={() => change(-1)}><ChevronLeft size={16} aria-hidden /></button>
-                <span>{String(index + 1).padStart(2, '0')} / {String(batch.length).padStart(2, '0')}</span>
-                <button type="button" aria-label="다음 추천곡 보기" onClick={() => change(1)}><ChevronRight size={16} aria-hidden /></button>
-              </div>
-            )}
-          </div>
-
-          <div className="spotlight-body">
-            <div className="sleeve-copy">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={first.id}
-                  initial={{ opacity: 0, y: 7 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  transition={{ duration: 0.2, ease: [0.2, 0.75, 0.2, 1] }}
-                  aria-live="polite"
-                  aria-atomic="true"
-                >
-                  <h2 title={headline(first)} className={headline(first).length > 17 ? 'long-title' : ''}>{headline(first)}</h2>
-                  <p className="credits">{byline(first)}</p>
-                  {why && <p className="why">{why}</p>}
-                </motion.div>
-              </AnimatePresence>
-              <div className="spotlight-controls">
-                <div className="feature-actions">
-                  <button type="button" className="primary-play" onClick={() => start(index)}>
-                    {isFirstPlaying ? <><Pause size={15} fill="currentColor" aria-hidden />일시정지</> : <><Play fill="currentColor" size={15} aria-hidden />재생</>}
-                  </button>
-                  <Heart t={first} className="spotlight-icon-btn size-11" />
-                  <button type="button" className="spotlight-icon-btn size-11" title="이 곡 숨기기" aria-label={first.title + ' 숨기기'} onClick={() => hide([...hidden, first.id])}>
-                    <CircleMinus size={18} aria-hidden />
-                  </button>
-                </div>
-                {batch.length > 1 && (
-                  <div className="browse browse-mobile">
-                    <button type="button" aria-label="이전 추천곡 보기" onClick={() => change(-1)}><ChevronLeft size={16} aria-hidden /></button>
-                    <span>{String(index + 1).padStart(2, '0')} / {String(batch.length).padStart(2, '0')}</span>
-                    <button type="button" aria-label="다음 추천곡 보기" onClick={() => change(1)}><ChevronRight size={16} aria-hidden /></button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="spotlight-stage">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.button
-                  key={first.id}
-                  type="button"
-                  className="jacket"
-                  data-spinning={isFirstPlaying ? 'true' : undefined}
-                  initial={{ opacity: 0, x: 14, scale: 0.96 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -10, scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                  onClick={() => start(index)}
-                  aria-label={headline(first) + ' 재생 전환'}
-                >
-                  <span className={cn('pressing', isFirstPlaying && 'animate-turn')}><i /></span>
-                  {first.cover && <img alt="" src={cover(first, 'b273')} />}
-                </motion.button>
-              </AnimatePresence>
-            </div>
-          </div>
-        </article>
+      {!browseAll && (first ? (
+        <RecordFeature track={first} category={shortLabel(first)} index={index} count={batch.length}
+          playing={isFirstPlaying} reason={why} turn={change} play={() => start(index)}
+          dismiss={() => hide([...hidden, first.id])} />
       ) : (
-        <p className="py-8 text-center text-[14px] text-[var(--muted)]">조건에 맞는 곡이 없어요. 다른 무드나 장르를 선택해 보세요.</p>
-      )}
+        <div className="empty-discovery" role="status">
+          {recent.length ? '이 조건에서 남은 추천곡이 없어요.' : '다른 무드나 장르를 선택해 보세요.'}
+          {!!recent.length && <button className="new-mix" onClick={resetRound}>처음부터 다시 보기</button>}
+        </div>
+      ))}
 
-      <div className="shelf-title flex-wrap">
+      {(batch.length > 0 || browseAll) && <div className="shelf-title flex-wrap">
         <h2>
           {browseAll ? (inClassical ? '고전 피아노 전체 카탈로그' : '전체 카탈로그') : '이어 듣기'}
           <span>
@@ -710,15 +612,15 @@ export function Discovery({
               <span>추천 묶음</span>
             ) : (
               <>
-                <span className="hidden sm:inline">전체 {scopedCatalog.length}곡 보기</span>
-                <span className="sm:hidden">전체 {scopedCatalog.length}곡</span>
+                <span className="hidden sm:inline">전체 {scopedCatalog.length.toLocaleString()}곡 보기</span>
+                <span className="sm:hidden">전체 보기</span>
               </>
             )}
           </button>
         )}
         {!browseAll ? (
           <button type="button" className="new-mix" disabled={busy} onClick={refresh}>
-            <RefreshCw size={14} aria-hidden />새로 추천
+            <RefreshCw size={14} aria-hidden />{reserve.length ? '다음 추천' : '추천 마치기'}
           </button>
         ) : (
           <button type="button" className="new-mix" disabled={!filteredCatalog.length} onClick={playCatalogShuffled}>
@@ -734,7 +636,7 @@ export function Discovery({
         >
           {rows ? <LayoutGrid size={16} aria-hidden /> : <List size={17} aria-hidden />}
         </button>
-      </div>
+      </div>}
 
       {/* Inline Composer + Search Bar when browsing full 100+ catalog */}
       {browseAll && (
@@ -745,7 +647,7 @@ export function Discovery({
               <input
                 value={catalogQuery}
                 onChange={e => setCatalogQuery(e.target.value)}
-                placeholder="곡명·작곡가·피아니스트 검색 (예: 조성진, 임윤찬, 녹턴, 달빛)"
+                aria-label="추천 목록에서 검색" placeholder={inClassical ? "곡명, 작곡가, 피아니스트 검색" : "제목, 가수, 앨범 검색"}
                 className="w-full bg-transparent text-[12.5px] text-ink outline-none placeholder:text-[var(--faint)]"
               />
               {catalogQuery && (
@@ -804,7 +706,7 @@ export function Discovery({
       {browseAll ? (
         filteredCatalog.length > 0 ? (
           <div className={rows ? 'song-list' : 'covers'}>
-            {filteredCatalog.map((t, idx) =>
+            {filteredCatalog.slice(0,visible).map((t, idx) =>
               rows
                 ? renderListRow(t, idx, () => startCatalog(filteredCatalog, idx), true)
                 : renderSleeveCard(t, idx, () => startCatalog(filteredCatalog, idx), true),
@@ -828,10 +730,16 @@ export function Discovery({
             if (!rows) {
               return renderSleeveCard(t, offset, () => start(i), true);
             }
-            const cardPos = offset <= index ? offset : offset - 1;
+            const cardPos = offset;
             return renderListRow(t, cardPos, () => start(i), true);
           })}
         </motion.div>
+      )}
+
+      {browseAll && filteredCatalog.length > visible && (
+        <button type="button" className="more-songs" onClick={() => setVisible(n=>n+36)}>
+          {Math.min(36,filteredCatalog.length-visible)}곡 더 보기 · {visible} / {filteredCatalog.length}
+        </button>
       )}
 
       {/* Section A: Curated Theme Mixes — Full Large Square 2x2 Album Mosaics (transforms into 4 Classical Sub-Theme Mixes when exploring classical!) */}
@@ -925,7 +833,7 @@ export function Discovery({
       )}
 
       {/* Seamless Interactive 3D Vortex Random Dive Portal */}
-      {vortexOn && (
+      {vortexOn && divePool.length > 0 && (
         <section aria-label="블랙홀 랜덤 다이브" className="vortex-showcase mt-9">
           <div className="vortex-copy grid gap-2.5">
             <h3 className="type-display text-[clamp(1.35rem,2.4cqw,1.8rem)] leading-tight text-ink">우연한 한 곡으로 빠져들기</h3>
@@ -955,6 +863,9 @@ export function Discovery({
       )}
 
       <div className="my-6 flex flex-col items-center gap-2 text-center">
+        {!!recent.length && !!batch.length && <button className="new-mix" onClick={resetRound}>
+          지난 추천 {recent.length}곡 다시 포함
+        </button>}
         {linked ? (
           <button type="button" disabled={busy} className={cn(pillBtn, 'border border-accent/35 bg-accent/10 text-accent hover:bg-accent/18 disabled:opacity-50')} onClick={expand}>
             {busy ? '검색 중…' : 'Spotify에서 더 찾기'}

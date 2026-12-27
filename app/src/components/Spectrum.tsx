@@ -444,12 +444,12 @@ export function Spectrum({ compact }: { compact?: boolean }) {
   return (
     <div
       className={cn(
-        'pointer-events-auto relative mx-auto max-w-full',
-        look === 'kissa' && !narrow && 'border-l border-[#e6c278]/[0.16] pl-5',
+        'hi-fi-meter pointer-events-auto relative mx-auto max-w-full',
+
         look === 'swiss' && 'rounded-md border border-ink/15 bg-surface px-3 pb-2 pt-2',
         look === 'cinema' && 'px-1',
       )}
-      style={{ width: look === 'cinema' ? wide + 8 : wide + (narrow ? 0 : look === 'swiss' ? 26 : 22) }}
+      style={{ width: look === 'cinema' ? wide + 8 : wide + (narrow ? 26 : 34) }}
     >
       {/* Crisp Instrument Control Strip (always cleanly above canvas — zero collision in any layout!) */}
       <div className="mb-1.5 flex items-center justify-between gap-2">

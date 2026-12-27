@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Tooltip } from 'radix-ui';
 import { useStore } from './store';
@@ -30,6 +30,9 @@ export default function App() {
   const listOpen = useStore(s => s.listOpen);
   const focus = useStore(s => s.focus);
   const view = useStore(s => s.view);
+  const visible3D = useStore(s => s.sceneOn || s.view === 'play');
+  const [mounted3D, setMounted3D] = useState(false);
+  useEffect(() => { if (visible3D) setMounted3D(true); }, [visible3D]);
   const narrow = useNarrow();
   const compactToast = useCompactToast();
   const immersed = focus && view === 'play';
@@ -46,9 +49,9 @@ export default function App() {
       <Backdrop />
       {ready && (
         <>
-          <SceneGuard>
+          {(visible3D || mounted3D) && <SceneGuard>
             <Suspense fallback={null}><Scene /></Suspense>
-          </SceneGuard>
+          </SceneGuard>}
           <motion.div
             className="pointer-events-none relative z-20 grid h-full grid-rows-[auto_minmax(0,1fr)_auto] max-[900px]:!pl-0"
             initial={false}
@@ -65,7 +68,7 @@ export default function App() {
                   key={view}
                   className="col-start-1 row-start-1 grid min-h-0"
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: { duration: 0.36, delay: 0.2, ease: 'easeOut' } }}
+                  animate={{ opacity: 1, transition: { duration: 0.23, delay: 0.08, ease: 'easeOut' } }}
                   exit={{ opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } }}
                 >
                   {view === 'home' ? <Home /> : <Stage />}

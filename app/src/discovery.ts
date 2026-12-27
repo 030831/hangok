@@ -3,11 +3,13 @@ import type { Track } from './store';
 export type ClassicalSub = 'storm' | 'moonlight' | 'nocturne' | 'grand';
 export type PickTrack = Track & {
   category?: string;
+  style?: string;
+  otherTitle?: string;
   sub?: ClassicalSub;
   note?: string;
   source?: 'discover' | 'forgotten' | 'piano';
 };
-export type HistoryProfile = { ids: string[]; artists: Record<string, number>; plays: number };
+export type HistoryProfile = { ids: string[]; works?: string[]; unique?: number; saved?: number; artists: Record<string, number>; plays: number };
 export type Mode = 'mix' | 'new' | 'artist' | 'gems';
 export type Mood = 'all' | 'classical' | 'night' | 'focus' | 'energy' | 'warm';
 export type CuratedMix = {
@@ -59,6 +61,15 @@ export const CLASSICAL_SUBS: readonly {
 ];
 
 const aliases: Record<string, string> = {
+  '이승기':'lee seung gi','김연우':'kim yeon woo','휘성':'realslow','바이브':'vibe','허각':'huh gak',
+  '임재범':'lim jae beum','정승환':'jung seung hwan','김경호':'kim kyung ho','나얼':'naul','박용하':'park young ha',
+  '백지영':'baek ji young','왁스':'wax','김필':'kim feel','에픽하이':'epik high','윤종신':'yoon jong shin',
+  '이수':'isu','거미':'gummy','한동근':'han dong geun','박재정':'parc jae jung','플라이 투 더 스카이':'fly to the sky',
+  '신예영':'sin ye young','벤':'ben','에일리':'ailee','포맨':'4men','케이윌':'kwill','아이유':'iu','태연':'taeyeon',
+  '한로로':'hanroro','버즈':'buzz','먼데이키즈':'monday kiz','윤하':'younha','엠씨몽':'mc mong','빅뱅':'bigbang',
+  'sg워너비':'sg wannabe','sg 워너비':'sg wannabe','명조':'wuthering waves','호시마치 스이세이':'hoshimachi suisei',
+  '요아소비':'yoasobi','즈토마요':'zutomayo','히사이시 조':'joe hisaishi','한스 짐머':'hans zimmer',
+  '링킨 파크':'linkin park','에미넴':'eminem','콜드플레이':'coldplay','루드비히 고란손':'ludwig göransson',
   '임창정': 'lim changjung', '노을': 'noel', '성시경': 'sung si kyung', '엠씨더맥스': 'mc the max',
   '박효신': 'park hyo shin', '다비치': 'davichi', '김동률': 'kim dong ryul', '로이킴': 'roy kim',
   '양다일': 'yang da il', '이은미': 'lee eun mi', '김범수': 'kim bumsoo', '요네즈 켄시': 'kenshi yonezu',
@@ -110,12 +121,90 @@ export function matchesMood(t: PickTrack, mood: Mood): boolean {
     return cat === 'score' || classical || cat === 'jazz';
   }
   if (mood === 'energy') {
-    return cat === 'rap_rock' || cat === 'jpop' || ENERGY_ARTISTS.has(artist);
+    return cat === 'rap_rock' || cat === 'electronic' || cat === 'jpop' || ENERGY_ARTISTS.has(artist);
   }
   if (mood === 'warm') {
     return cat === 'ballad' || cat === 'indie' || cat === 'jpop';
   }
   return true;
+}
+
+// A recording can have several Spotify IDs (single, album, reissue). Keep the
+// movement number on classical records. Do not collapse all works in one opus.
+export function workKey(artist: string, title: string) {
+  const plain = title.normalize('NFKC').toLowerCase()
+    .replace(/\s*(?:[-–—]|\(|\[)\s*(?:(?:\d{4}\s+)?remaster|live\b|remix|album version|radio edit|acoustic|instrumental|feat\.?|ft\.?|with\b|deluxe|original soundtrack|재발매|리마스터).*$/i, '')
+    .replace(/\s+(?:feat\.|ft\.)\s+.*$/i,'')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  return artistKey(artist) + '|' + plain;
+}
+
+export function searchKey(t: PickTrack) {
+  return [t.title, t.otherTitle, t.alt, t.album, t.note, t.style, ...t.artists,
+    ...t.artists.map(a => reverseAliases.get(artistKey(a)))].join(' ').normalize('NFKC').toLowerCase();
+}
+const reverseAliases = new Map(Object.entries(aliases).map(([k,v]) => [v,k]));
+
+export type Listen = {
+  artistName?: string; trackName?: string; msPlayed?: number; endTime?: string;
+  spotify_track_uri?: string; master_metadata_album_artist_name?: string;
+  master_metadata_track_name?: string; ms_played?: number; ts?: string;
+};
+type LibraryItem = { artist?: string; track?: string; uri?: string };
+const trackId = (uri?: string) => /^spotify:track:([a-zA-Z0-9]{22})$/.exec(uri ?? '')?.[1];
+const dateOf = (row: Listen) => Date.parse(row.ts ?? (row.endTime?.replace(' ', 'T') + 'Z')) || 0;
+const DAY = 86400000;
+
+export function summarize(rows: Listen[], library: LibraryItem[] = []): HistoryProfile {
+  const ids = new Set<string>(), works = new Set<string>(), unique = new Set<string>();
+  const artists: Record<string, number> = Object.create(null);
+  const stats = new Map<string, { mass: number; skips: number; listens: number; songs: Set<string> }>();
+  const latest = rows.reduce((n,r) => Math.max(n, dateOf(r)), 0);
+  let plays = 0;
+  const repeats = new Map<string,number>();
+  for (const row of rows) {
+    const id = trackId(row.spotify_track_uri);
+    const name = row.master_metadata_album_artist_name ?? row.artistName;
+    const title = row.master_metadata_track_name ?? row.trackName;
+    const ms = row.ms_played ?? row.msPlayed ?? 0;
+    if (!name || (!id && !title) || !(ms > 0)) continue;
+    const work = title ? workKey(name, title) : id!;
+    if (id) ids.add(id);
+    if (title) works.add(work);
+    unique.add(work);
+    const a = artistKey(name);
+    const s = stats.get(a) ?? { mass: 0, skips: 0, listens: 0, songs: new Set<string>() };
+    stats.set(a, s);
+    if (ms < 30000) { if (ms < 15000) s.skips++; continue; }
+    plays++;
+    const when = dateOf(row);
+    // A loop left playing all day carries less weight than coming back tomorrow.
+    const key = work + '|' + Math.floor(when / DAY);
+    const count = (repeats.get(key) ?? 0) + 1;
+    repeats.set(key, count);
+    const recency = when ? .42 + .58 * 2 ** (-(latest - when) / (DAY * 80)) : 1;
+    s.mass += Math.min(1, ms / 150000) * recency / Math.sqrt(count);
+    s.songs.add(work);
+    s.listens++;
+  }
+  if (!unique.size) throw Error('음악 청취 기록이 없습니다.');
+  for (const [a, s] of stats) {
+    const skip = s.skips / (s.skips + s.listens + 5);
+    artists[a] = (s.mass + .85 * Math.max(0, s.songs.size - 1)) * (1 - .6 * skip);
+  }
+  const saved = new Set<string>();
+  for (const item of library) {
+    const id = trackId(item.uri);
+    if (!item.artist || !item.track) continue;
+    const work = workKey(item.artist, item.track);
+    if (id) ids.add(id);
+    works.add(work);
+    if (saved.has(work)) continue;
+    saved.add(work);
+    const a = artistKey(item.artist);
+    artists[a] = (artists[a] ?? 0) + 3;
+  }
+  return { ids:[...ids], works:[...works], artists, plays, unique:unique.size, saved:saved.size };
 }
 
 export async function readHistory(file: File): Promise<HistoryProfile> {
@@ -124,29 +213,22 @@ export async function readHistory(file: File): Promise<HistoryProfile> {
   let total = 0;
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
     filter(entry) {
-      if (!/(^|\/)Streaming_History_Audio[^/]*\.json$/i.test(entry.name)) return false;
+      if (!/(^|\/)(?:Streaming_History_Audio[^/]*|StreamingHistory_music_\d+|YourLibrary)\.json$/i.test(entry.name)) return false;
       total += entry.originalSize;
       if (total > 96 * 1024 ** 2) throw Error('읽을 기록이 너무 큽니다.');
       return true;
     },
   });
-  const ids = new Set<string>();
-  const artists: Record<string, number> = Object.create(null);
-  let plays = 0;
-  for (const data of Object.values(files)) {
-    for (const row of JSON.parse(strFromU8(data))) {
-      const id = /^spotify:track:([a-zA-Z0-9]{22})$/.exec(row?.spotify_track_uri)?.[1];
-      if (!id || !row.master_metadata_album_artist_name || !(row.ms_played > 0)) continue;
-      ids.add(id);
-      const key = artistKey(row.master_metadata_album_artist_name);
-      artists[key] ??= 0;
-      if (row.ms_played < 30000) continue;
-      plays++;
-      artists[key] += Math.min(1, row.ms_played / 150000);
-    }
+  const rows: Listen[] = [];
+  let library: LibraryItem[] = [];
+  const extended = Object.keys(files).some(name => /Streaming_History_Audio/i.test(name));
+  for (const [name,data] of Object.entries(files)) {
+    if (extended && /StreamingHistory_music/i.test(name)) continue;
+    const parsed = JSON.parse(strFromU8(data).replace(/^\uFEFF/, ''));
+    if (/YourLibrary\.json$/i.test(name)) library = parsed.tracks ?? [];
+    else for (const row of parsed) if (row) rows.push(row);
   }
-  if (!ids.size) throw Error('오디오 기록이 없습니다.');
-  return { ids: [...ids], artists, plays };
+  return summarize(rows, library);
 }
 
 function hashTrack(id: string, seed: number) {
@@ -156,112 +238,115 @@ function hashTrack(id: string, seed: number) {
   return (hash >>> 0) / 2 ** 32;
 }
 
-// A high score earns more slots, while repeated artists, duplicate album covers, and consecutive genres cost progressively more.
+export function eligibleTracks(pool: PickTrack[], library: Track[], history: HistoryProfile | null,
+  mode: Mode, hidden: string[], recent: string[], mood: Mood = 'all', sub: ClassicalSub | 'all' = 'all') {
+  const ids = new Set([...(history?.ids ?? []), ...library.map(t => t.id), ...hidden, ...recent]);
+  const works = new Set([...(history?.works ?? []), ...library.map(t => workKey(t.artists[0], t.title))]);
+  const known = new Set([...Object.keys(history?.artists ?? {}), ...library.flatMap(t => t.artists.map(artistKey))]);
+  // Block alternate editions of dismissed tracks too.
+  for (const t of pool) if (ids.has(t.id)) works.add(workKey(t.artists[0],t.title));
+  return pool.filter(t => {
+    if (ids.has(t.id) || !matchesMood(t,mood) || (sub !== 'all' && t.sub !== sub)) return false;
+    if (mode === 'new' && !t.artists.some(a => known.has(artistKey(a)))) return false;
+    if (mode === 'artist' && t.artists.some(a => known.has(artistKey(a)))) return false;
+    const key = workKey(t.artists[0],t.title);
+    if (works.has(key) || t.artists.some(a => works.has(workKey(a,t.title))
+      || (!!t.otherTitle && works.has(workKey(a,t.otherTitle))))) return false;
+    if (t.otherTitle) works.add(workKey(t.artists[0], t.otherTitle));
+    ids.add(t.id);
+    works.add(key);
+    return true;
+  });
+}
+
+function affinityMap(library: Track[], history: HistoryProfile | null) {
+  const weights = new Map(Object.entries(history?.artists ?? {}));
+  for (const t of library) for (const name of t.artists) {
+    const key = artistKey(name);
+    weights.set(key,(weights.get(key) ?? 0) + 2);
+  }
+  return weights;
+}
+
+// Score each artist once per style, even for artists with a long discography.
+// No per-listener data goes into the public catalogue.
 export function recommend(
-  pool: PickTrack[],
-  library: Track[],
-  history: HistoryProfile | null,
-  mode: Mode,
-  hidden: string[],
-  recent: string[],
-  seed: number,
-  size: number,
-  mood: Mood = 'all',
+  pool: PickTrack[], library: Track[], history: HistoryProfile | null, mode: Mode,
+  hidden: string[], recent: string[], seed: number, size: number, mood: Mood = 'all',
   classicalSub: ClassicalSub | 'all' = 'all',
 ) {
-  const heard = new Set([...(history?.ids ?? []), ...library.map(t => t.id)]);
-  const libIds = new Set(library.map(t => t.id));
-  const weights = new Map(Object.entries(history?.artists ?? {}));
-  for (const t of library) {
-    for (const name of t.artists) {
-      const key = artistKey(name);
-      weights.set(key, (weights.get(key) ?? 0) + 2);
+  const weights = affinityMap(library, history);
+  const styles = new Map<string, Set<string>>();
+  for (const t of pool) {
+    const a = artistKey(t.artists[0]);
+    if (!weights.get(a)) continue;
+    for (const tag of [t.category, t.style]) if (tag) {
+      if (!styles.has(tag)) styles.set(tag, new Set());
+      styles.get(tag)!.add(a);
     }
   }
-  const blocked = new Set(hidden);
-  const genre = new Map<string, number>();
-
-  const moodPool = mood === 'all' ? pool : pool.filter(t => matchesMood(t, mood));
-  const subFiltered = classicalSub === 'all' ? moodPool : moodPool.filter(t => t.sub === classicalSub);
-  const activePool = subFiltered.length >= Math.min(4, size)
-    ? subFiltered
-    : moodPool.length >= Math.min(4, size) ? moodPool : pool;
-
-  const candidates = activePool.flatMap(t => {
-    const artist = artistKey(t.artists[0] ?? '');
+  const strength = new Map<string,number>();
+  for (const [tag,names] of styles) {
+    const mass = Array.from(names, a => Math.log1p(weights.get(a)!)).reduce((n,v)=>n+v,0);
+    strength.set(tag, Math.log1p(mass));
+  }
+  const candidates = eligibleTracks(pool,library,history,mode,hidden,recent,mood,classicalSub).map(t => {
+    const artist = artistKey(t.artists[0]);
     const performer = t.group === 'keys' && t.artists[1] ? artistKey(t.artists[1]) : artist;
     const cat = t.category ?? (t.group === 'keys' ? 'classical' : '');
-    const affinity = Math.log1p(Math.max(weights.get(artist) ?? 0, weights.get(performer) ?? 0));
-    genre.set(cat, Math.max(genre.get(cat) ?? 0, affinity));
-    if (blocked.has(t.id)) return [];
-    if ((mode === 'new' || mode === 'artist') && heard.has(t.id)) return [];
-    if (mode === 'artist' && t.artists.some(a => weights.has(artistKey(a)))) return [];
-    if (mode === 'gems' && libIds.has(t.id)) return [];
-    blocked.add(t.id);
-
-    const age = recent.indexOf(t.id);
-    const rand = hashTrack(t.id, seed) * 3.1;
-    const gemBonus = mode === 'gems'
-      ? (t.source === 'forgotten' ? 3.6 : t.source === 'piano' ? 1.5 : affinity < 1.2 ? 1.4 : -0.6)
-      : 0;
-    const affinityTerm = mode === 'gems' ? Math.min(affinity, 3) * 0.2 : Math.min(affinity, 5) * 0.52;
-    const score = rand + affinityTerm + gemBonus
-      - (heard.has(t.id) ? 2 : 0)
-      - (age < 0 ? 0 : age < size ? 14 : 5);
-    return [{ t, artist, performer, cat, sub: t.sub ?? '', cover: t.cover ?? '', score }];
-  });
-
-  const uniqueGenres = new Set(candidates.map(c => c.cat).filter(Boolean)).size;
-  const classicalOnly = uniqueGenres <= 1 && candidates.length > 0 && candidates.every(c => c.cat === 'classical');
-  const uniqueSubs = new Set(candidates.map(c => c.sub).filter(Boolean)).size;
-
+    const affinity = Math.log1p(Math.max(...t.artists.map(a => weights.get(artistKey(a)) ?? 0)));
+    const relative = (strength.get(cat) ?? 0) * .41 + (strength.get(t.style ?? '') ?? 0) * .42;
+    const explore = mode === 'gems' ? (t.source === 'forgotten' ? 6 : affinity < .6 ? 1.5 : 0) : 0;
+    const artistWeight = mode === 'gems' ? .12 : mode === 'new' ? 1.08 : .78;
+    const score = affinity * artistWeight + relative + explore + hashTrack(t.id,seed) * (history ? 1.45 : 2.5);
+    return { t, artist, performer, cat, sub:t.sub ?? '', cover:t.cover, score };
+  }).sort((a,b) => b.score - a.score || a.t.id.localeCompare(b.t.id));
+  // Diversify with a rolling window and stop scanning once no remaining track can win.
+  const classicalOnly = candidates.every(c => c.cat === 'classical');
   const out: PickTrack[] = [];
-  const counts = new Map<string, number>();
-  const performerCounts = new Map<string, number>();
-  const genres = new Map<string, number>();
-  const subs = new Map<string, number>();
-  const covers = new Map<string, number>();
-  let lastArtist = '';
-  let lastPerformer = '';
-  let lastCat = '';
-  let lastSub = '';
-
+  const window: typeof candidates = [];
+  const recentCounts = new Map<string,number>();
+  const mark = (key:string, delta:number) => {
+    if (key) recentCounts.set(key, (recentCounts.get(key) ?? 0) + delta);
+  };
+  const count = (key:string) => recentCounts.get(key) ?? 0;
+  const track = (c:typeof candidates[number], delta:number) => {
+    for (const key of [c.artist, c.cover, c.cat, c.sub]) mark(key,delta);
+  };
+  // Keep a short history for each facet, not an ever-growing penalty that
+  // would give a niche genre as many slots as the listener's favourite.
   while (out.length < size && candidates.length) {
-    let best = 0;
-    let high = -Infinity;
-    candidates.forEach(({ artist, performer, cat, sub, cover, score }, i) => {
-      const consecutiveGenrePenalty = uniqueGenres > 1 && lastCat && lastCat === cat ? 2.2 : 0;
-      const consecutiveSubPenalty = classicalOnly && uniqueSubs > 1 && lastSub && lastSub === sub ? 1.6 : 0;
-      const coverPenalty = cover ? (covers.get(cover) ?? 0) * 3.8 : 0;
-      const artistRepeatPenalty = classicalOnly ? (counts.get(artist) ?? 0) * 2.3 : (counts.get(artist) ?? 0) * 5;
-      const performerPenalty = classicalOnly
-        ? (performerCounts.get(performer) ?? 0) * 1.4 + (lastPerformer === performer ? 2.5 : 0)
-        : 0;
-      const subBalancePenalty = classicalOnly && uniqueSubs > 1 && sub ? (subs.get(sub) ?? 0) * 0.75 : 0;
-      const value = score + Math.min(genre.get(cat) ?? 0, 5) * 0.38
-        - artistRepeatPenalty
-        - performerPenalty
-        - (genres.get(cat) ?? 0) * 1.25
-        - subBalancePenalty
-        - coverPenalty
-        - consecutiveGenrePenalty
-        - consecutiveSubPenalty
-        - (lastArtist === artist ? (classicalOnly ? 12 : 30) : 0);
+    const last = window.at(-1);
+    let best = 0, high = -Infinity;
+    for (let i=0; i<candidates.length; i++) {
+      const c = candidates[i];
+      // The remaining scores are upper bounds. A fixed cut-off here would
+      // silently remove less common genres from a large catalogue.
+      if (c.score < high) break;
+      const value = c.score
+        - (last?.artist === c.artist ? 25 : 0) - count(c.artist) * (classicalOnly ? 1.1 : 3.6)
+        - (last?.performer === c.performer ? 4 : 0) - count(c.cover) * 4
+        - (last?.cat === c.cat ? 1.7 : 0) - count(c.cat) * (history ? .49 : .77)
+        - (c.sub && last?.sub === c.sub ? 2 : 0) - count(c.sub) * .75;
       if (value > high) { high = value; best = i; }
-    });
-    const { t, artist, performer, cat, sub, cover } = candidates.splice(best, 1)[0];
-    lastArtist = artist;
-    lastPerformer = performer;
-    lastCat = cat;
-    lastSub = sub;
-    counts.set(artist, (counts.get(artist) ?? 0) + 1);
-    performerCounts.set(performer, (performerCounts.get(performer) ?? 0) + 1);
-    genres.set(cat, (genres.get(cat) ?? 0) + 1);
-    if (sub) subs.set(sub, (subs.get(sub) ?? 0) + 1);
-    if (cover) covers.set(cover, (covers.get(cover) ?? 0) + 1);
-    out.push(t);
+    }
+    const c = candidates.splice(best,1)[0];
+    out.push(c.t);
+    window.push(c);
+    track(c,1);
+    if (window.length > 12) track(window.shift()!, -1);
   }
   return out;
+}
+
+export function whyTrack(t: PickTrack, library: Track[], history: HistoryProfile | null) {
+  const artist = t.artists[0];
+  const score = history?.artists[artistKey(artist)] ?? 0;
+  if (score >= 5) return artist + '의 곡을 자주 들으셨어요.';
+  if (library.some(row => row.artists.some(a => artistKey(a) === artistKey(artist))))
+    return '보관함에 담은 ' + artist + '의 다른 곡이에요.';
+  if (t.style) return t.style + ' 선곡에서 찾은 곡이에요.';
+  return t.note;
 }
 
 function dedupeCovers(tracks: PickTrack[], count = 4): PickTrack[] {
@@ -280,7 +365,7 @@ function dedupeCovers(tracks: PickTrack[], count = 4): PickTrack[] {
 export function similarTracks(target: Track | undefined, pool: PickTrack[], library: Track[], limit = 10): PickTrack[] {
   if (!target || !pool.length) return [];
   const targetArtists = new Set(target.artists.map(artistKey));
-  const matchInPool = pool.find(p => p.id === target.id);
+  const matchInPool = pool.find(p => p.id === target.id) ?? target as PickTrack;
   const targetSub = matchInPool?.sub;
   const targetCat = matchInPool?.category
     ?? (target.group === 'keys' || target.artists.some(a => CLASSICAL_COMPOSERS.has(artistKey(a)))
@@ -296,13 +381,14 @@ export function similarTracks(target: Track | undefined, pool: PickTrack[], libr
   const seen = new Set<string>([target.id]);
 
   const scored = pool.flatMap(t => {
-    if (seen.has(t.id)) return [];
+    if (seen.has(t.id) || workKey(t.artists[0],t.title) === workKey(target.artists[0],target.title)) return [];
     seen.add(t.id);
     const sameArtist = t.artists.some(a => targetArtists.has(artistKey(a)));
     const sameCat = !!targetCat && t.category === targetCat;
     const sameSub = !!targetSub && t.sub === targetSub;
     const sameGroup = target.group === 'keys' && (t.group === 'keys' || t.category === 'classical');
-    const score = (sameCat ? 5 : 0)
+    if (targetCat && !sameCat && !sameArtist && !sameGroup) return [];
+    const score = (sameCat ? 5 : 0) + (matchInPool.style && t.style === matchInPool.style ? 3 : 0)
       + (sameSub ? 3.5 : 0)
       + (sameGroup ? 4 : 0)
       + (sameArtist ? 2.6 : 0)
@@ -405,7 +491,7 @@ export function buildCuratedMixes(
       return {
         id: s.id,
         title: s.title,
-        subtitle: s.subtitle,
+        subtitle: [...new Set(tracks.map(t=>t.artists[0]))].slice(0,4).join(' · '),
         mood: s.mood,
         genreTint: s.genreTint,
         tracks,

@@ -25,6 +25,8 @@ export const KEY = {
   likes: 'hangok.likes', unlikes: 'hangok.unlikes', view: 'hangok.view', recs: 'hangok.recs', viz: 'hangok.viz',
   look: 'hangok.look', angle: 'hangok.angle', eq: 'hangok.eq',
   vortexOn: 'hangok.vortexOn',
+  history: 'hangok.privateHistory.1',
+  skipLocal: 'hangok.skipLocalProfile',
   personalTracks: 'hangok.personalTracks.1',
   personalTaste: 'hangok.personalTaste.1',
 } as const;
@@ -79,7 +81,7 @@ export type State = {
   queue: Track[];         // what "previous" and "next" walk through: the list, a shelf of the main page, or search results
   from: string;           // the name of that queue
   i: number;              // the song on the platter, counted in the queue
-  upNext: number | null;  // pre-picked next queue index when shuffle is on, so the preview matches what plays next
+  order: number[];  // A single permutation shared by the deck and the queue preview.
   page: '발견' | '보관함' | '검색';
   view: 'home' | 'play';  // the main page, or the turntable alone
   sceneOn: boolean;       // false while the page has no room for the turntable
@@ -126,10 +128,10 @@ export const useStore = create<State>(() => ({
   queue: [],
   from: '',
   i: 0,
-  upNext: null,
+  order: [],
   page: '발견',
   view: saved<'home' | 'play'>(KEY.view, 'home'),
-  sceneOn: true,
+  sceneOn: false,
   linked: false,
   dir: 1,
   backend: 'none',
@@ -143,7 +145,7 @@ export const useStore = create<State>(() => ({
   muted: false,
   shuffle: saved(KEY.shuffle, false),
   repeat: saved(KEY.repeat, false),
-  listOpen: matchMedia('(max-width: 900px)').matches ? false : saved(KEY.list, true),
+  listOpen: matchMedia('(max-width: 900px)').matches ? false : saved(KEY.list, false),
   setupOpen: false,
   dataOpen: false,
   hasPersonalData: !!(saved<Track[] | null>(KEY.personalTracks, null)?.length || saved<unknown>(KEY.personalTaste, null)),

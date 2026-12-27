@@ -1,9 +1,10 @@
+import { queueStep, shuffledOrder } from './src/order.ts';
 // node --experimental-strip-types --test discovery.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
-import { recommend, readHistory, artistKey, similarTracks, buildCuratedMixes, buildClassicalSubMixes, CLASSICAL_SUBS, matchesMood } from './src/discovery.ts';
+import { recommend, readHistory, workKey, artistKey, similarTracks, buildCuratedMixes, buildClassicalSubMixes, CLASSICAL_SUBS, matchesMood } from './src/discovery.ts';
 
 const taste = JSON.parse(readFileSync(new URL('../data/taste.json', import.meta.url)));
 const pool = taste.discover;
@@ -129,4 +130,59 @@ test('classical piano catalog has 100+ verified tracks, 4 rich sub-mixes, and de
   const moonlight3 = classical.find(t => t.id === '2OQzVmgl8WoNEYDdOLSEOf');
   const sim = similarTracks(moonlight3, pool, library, 10);
   assert.ok(sim.filter(t => t.sub === 'storm').length >= 7, 'similarTracks matches classical sub-vibe');
+});
+
+
+test('standard Spotify ZIP uses only music and saved tracks, including aliases and reissues', async () => {
+  const data = obj => strToU8(JSON.stringify(obj));
+  const zip = zipSync({
+    'Spotify/StreamingHistory_music_0.json': data([{artistName:'노을',trackName:'Test',msPlayed:95000}]),
+    'Spotify/StreamingHistory_music_1.json': data([{artistName:'Noel',trackName:'Again',msPlayed:2000}]),
+    'Spotify/YourLibrary.json': data({tracks:[{artist:'Singer',track:'Saved',uri:'spotify:track:'+'z'.repeat(22)}]}),
+    'Spotify/StreamingHistory_podcast_0.json': strToU8('ignored'),
+    'Spotify/Userdata.json': strToU8('ignored'),
+  });
+  const profile = await readHistory(new File([zip], 'Spotify.zip'));
+  assert.deepEqual([profile.unique,profile.plays,profile.saved], [2,1,1]);
+  assert.ok(profile.artists.noel > 0);
+  const track = (id,artist,title) => ({id,artists:[artist],title});
+  const items = [track('a','Noel','Test - 2023 Remaster'),track('b','Singer','Saved'),
+    track('c','Noel','Again'),track('d','C','Dismissed'),track('e','C','Dismissed (Live)'),
+    track('f','C','Fresh'),track('g','C','Fresh - Album Version'),track('z'.repeat(22),'X','Y')];
+  assert.deepEqual(recommend(items,[],profile,'mix',['d'],[],1,20).map(t=>t.id), ['f']);
+});
+
+test('more than 500 distinct recommendations without recycling earlier pages', () => {
+  const seen = [], works = new Set();
+  for (let page = 0; page < 32; page++) {
+    const next = recommend(pool,library,null,'mix',[],seen,10+page,16);
+    assert.equal(next.length,16);
+    for (const t of next) {
+      assert.ok(!seen.includes(t.id));
+      seen.push(t.id);
+      const key = workKey(t.artists[0],t.title);
+      assert.ok(!works.has(key));
+      works.add(key);
+    }
+  }
+  assert.equal(works.size,512);
+});
+
+test('shuffle completes a full cycle, respects the preview and reverses correctly', () => {
+  assert.equal(queueStep(1,[0],0), null);
+  assert.equal(queueStep(6,[],0,-1),5);
+  for (const n of [2, 5, 500, 1353]) {
+    const order = shuffledOrder(n);
+    const seen = new Set();
+    let i = n - 1;
+    for (let j = 0; j < n; j++) {
+      seen.add(i);
+      assert.equal(i,queueStep(n,order,n-1,j));
+      const next = queueStep(n,order,i);
+      assert.equal(queueStep(n,order,next,-1),i);
+      i = next;
+    }
+    assert.equal(seen.size,n);
+    assert.equal(i,n-1);
+  }
 });

@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore, cn, type Track } from '../store';
-import { albumName, cover, credits, endScratch, headline, livePos, next, nextIndex, scratch, seconds, toggle, total } from '../player';
+import { albumName, cover, credits, endScratch, headline, livePos, prev, next, nextIndex, scratch, seconds, toggle, total } from '../player';
 import { stageBox, stageHover } from '../bridge';
 
 const TAU = Math.PI * 2;
@@ -25,7 +25,7 @@ const RECORD: [number, number] = [0, -0.13];      // record centre: on the page'
 const SLEEVE = 2.7;                               // sleeve edge
 const THICK = 0.09;                               // and how thick its card is
 const SPIN = TAU / 1.8;                           // 33⅓ turns a minute, in radians a second
-const FRAME = { w: 8.8, h: 4.02 };                 // the box the whole arrangement is composed in: the title has its own room under it
+const FRAME = { w: 9.25, h: 4.18 };                 // the box the whole arrangement is composed in: the title has its own room under it
 const TOP = -0.2;                                 // the plinth's top face
 const PLINTH = { x: 0.27, y: 0.165, w: 4.1, h: 3.67, d: 0.42 };   // its middle, measured from the record's, and its size
 const TABLE = TOP - PLINTH.d;                     // what everything stands on
@@ -40,7 +40,8 @@ function density() {
 }
 const damp = THREE.MathUtils.damp;
 const lerp = THREE.MathUtils.lerp;
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let still = motionPreference.matches;
 const IDLE = 2500;                                // ms without the pointer moving before the view drifts back to its own
 
 const rig = { px: 0, py: 0 };                     // how far the pointer has pulled the view, -1…1
@@ -69,7 +70,7 @@ const pace = { last: 0, raf: 0 };
 /** Keep 60–90Hz displays locked synchronously to every VSync, and step ultra-high-refresh displays (120–240Hz)
     cleanly on rAF VSync boundaries (never setTimeout) so frame pacing stays silky with zero micro-stutter. */
 function wake(invalidate: () => void) {
-  if (!useStore.getState().sceneOn) return;
+  if (document.hidden || !useStore.getState().sceneOn) return;
   if (quality.refresh >= 10.5) {
     invalidate();
     return;
@@ -78,7 +79,7 @@ function wake(invalidate: () => void) {
   const gate = Math.max(0, 12 - quality.refresh);   // invalidate() renders on the *next* VSync (+refresh), so trigger one VSync earlier
   const tick = (now: number) => {
     pace.raf = 0;
-    if (!useStore.getState().sceneOn) return;
+    if (document.hidden || !useStore.getState().sceneOn) return;
     if (now - pace.last >= gate) invalidate();
     else pace.raf = requestAnimationFrame(tick);
   };
@@ -143,7 +144,7 @@ const BAKE = /* glsl */ `
     vec2 dir = r > 0.001 ? p / r : vec2(1.0, 0.0);
     float music = smoothstep(uInner - 0.012, uInner, r) * (1.0 - smoothstep(0.94, 0.95, r));
     float gap = 0.0;
-    for (int k = 0; k < 6; k++) gap += step(float(k) + 0.5, uGaps) * band(r, uGap[k], 0.0095);
+    for (int k = 0; k < 6; k++) gap += step(float(k) + 0.5, uGaps) * band(r, uGap[k], 0.0065);
     gap = clamp(gap, 0.0, 1.0);
     float groove = music * (1.0 - gap);
     float loud = noise(r * 54.0 + uSeed) * 0.55 + noise(r * 16.0 + 7.0 + uSeed * 0.37) * 0.45;
@@ -161,7 +162,7 @@ const BAKE = /* glsl */ `
       gl_FragColor = vec4(normalize(vec3(-slope * dir + warp, 1.0)) * 0.5 + 0.5, 1.0);
     } else if (uMode == 1) {
       // High-contrast audiophile pressing: mirror-smooth track gaps & dead wax vs micro-textured modulated music bands
-      float baseRough = mix(0.065, 0.25 + 0.16 * loud, groove) + (hash(floor(r * 580.0) + uSeed) - 0.5) * 0.055 * groove;
+      float baseRough = mix(0.065, 0.26 + 0.21 * loud, groove) + (hash(floor(r * 580.0) + uSeed) - 0.5) * 0.055 * groove;
       float smoothGap = mix(baseRough, 0.075, gap * 0.85);
       gl_FragColor = vec4(0.0, smoothGap + 0.06 * lock, 0.0, 1.0);
     } else {
@@ -592,9 +593,51 @@ function brushed() {
   return tex;
 }
 
-const START: [number, number] = [-1.3, -1.43];              // the start button, measured from the record's middle
+const START: [number, number] = [-1.36, -1.33];              // the start button, measured from the record's middle
 
-const PLATE = 0.085;                              // the metal plate on top of the plinth, over a body set back under it
+const PLATE = 0.095;                              // the metal plate on top of the plinth, over a body set back under it
+
+// A single transparent silkscreen layer. Coordinates match the deck in scene units.
+function deckPrint(light: boolean) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1536;
+  canvas.height = Math.round(canvas.width * PLINTH.h / PLINTH.w);
+  const g = canvas.getContext('2d')!;
+  const px = canvas.width / PLINTH.w;
+  g.scale(px, px);
+  g.translate(PLINTH.w/2-PLINTH.x, PLINTH.h/2+PLINTH.y);
+  g.fillStyle = g.strokeStyle = light ? '#2d2924' : '#e2d6c0';
+  g.textAlign = 'center';
+  const mark = (x:number,y:number,size:number,text:string) => {
+    g.font = '600 '+size+'px Arial, sans-serif';
+    g.fillText(text,x,-y);
+  };
+  g.globalAlpha=.86;
+  mark(1.8,-1.27,.098,'H A N G O K');
+  mark(1.8,-1.36,.046,'S T E R E O    /    3 3  ⅓');
+  g.fillRect(1.48,1.40,.64,.005);
+  mark(-1.36,-1.11,.048,'START   /   STOP');
+  // Graduated anti-skate scale around the tonearm bearing.
+  for (let i=0;i<=30;i++) {
+    const angle = -Math.PI*.9 + i/30 * Math.PI*1.44;
+    const x=Math.cos(angle),y=Math.sin(angle),r=i%5===0?.374:.347;
+    g.lineWidth=i%5===0?.009:.005;
+    g.beginPath();
+    g.moveTo(PIVOT[0]+x*.313,-PIVOT[1]+y*.313);
+    g.lineTo(PIVOT[0]+x*r,-PIVOT[1]+y*r);
+    g.stroke();
+  }
+  for (const [y,d] of [[.94,-1],[.71,1]]) {
+    const x = -1.602;
+    g.beginPath();
+    g.moveTo(x+.037*d,y); g.lineTo(x-.022*d,y-.035); g.lineTo(x-.022*d,y+.035);
+    g.closePath(); g.fill(); g.fillRect(x+.037*d,y-.035,.009*d,.07);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=4;
+  return tex;
+}
 
 function Plinth() {
   const look = useStore(s => s.look);
@@ -606,11 +649,12 @@ function Plinth() {
       brushTex,
       walTex,
       // 01 JAZZ KISSA: Figured American Walnut Satin Lacquer + Champagne Satin Brass
-      kissaPlate: new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: walTex, metalness: 0.08, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.24, envMapIntensity: 0.8 }),
-      kissaCut: new THREE.MeshStandardMaterial({ color: '#e6c278', metalness: 0.94, roughness: 0.22, envMapIntensity: 1.25 }),
+      kissaPlate: new THREE.MeshPhysicalMaterial({ color: '#c4ac98', map: walTex, metalness: 0.05, roughness: 0.62, clearcoat: 0.18, clearcoatRoughness: 0.46 }),
+      graphite: new THREE.MeshStandardMaterial({ color: '#2b2a2c', metalness: 0.68, roughness: .96, roughnessMap:brushTex, envMapIntensity:.4 }),
+      kissaCut: new THREE.MeshStandardMaterial({ color: '#c1a479', metalness: 0.85, roughness: 0.38, envMapIntensity: .88 }),
       kissaBody: new THREE.MeshStandardMaterial({ color: '#1b110a', metalness: 0.12, roughness: 0.65 }),
-      kissaPlatter: new THREE.MeshStandardMaterial({ color: '#c49f5e', metalness: 0.92, roughness: 0.26, envMapIntensity: 1.15 }),
-      kissaButton: new THREE.MeshStandardMaterial({ color: '#d8b46e', metalness: 0.94, roughness: 0.26 }),
+      kissaPlatter: new THREE.MeshStandardMaterial({ color: '#afa598', metalness: 0.9, roughness: 0.3, envMapIntensity: .85 }),
+      kissaButton: new THREE.MeshStandardMaterial({ color: '#b6ac9d', metalness: 0.89, roughness: 0.4 }),
 
       // 02 SWISS GALLERY (Dieter Rams Braun SK 4): Satin Brushed Silver Aluminum + Warm Light Oak + Matte Charcoal
       swissPlate: new THREE.MeshPhysicalMaterial({ color: '#e6e3dc', metalness: 0.56, roughness: 0.58, roughnessMap: brushTex, clearcoat: 0.14, clearcoatRoughness: 0.4, envMapIntensity: 0.85 }),
@@ -634,6 +678,7 @@ function Plinth() {
   useEffect(() => () => {
     mats.brushTex.dispose();
     mats.walTex.dispose();
+    for (const mat of Object.values(mats)) if (mat instanceof THREE.Material) mat.dispose();
   }, [mats]);
   useEffect(() => { invalidate(); }, [look, invalidate]);
 
@@ -643,16 +688,20 @@ function Plinth() {
   const platterMat = look === 'kissa' ? mats.kissaPlatter : look === 'swiss' ? mats.swissPlatter : mats.cinemaPlatter;
   const btnMat = look === 'kissa' ? mats.kissaButton : look === 'swiss' ? mats.swissButton : mats.cinemaButton;
 
+  const lettering = useMemo(() => deckPrint(look === 'swiss'), [look]);
+  useEffect(() => () => lettering.dispose(), [lettering]);
   const tall = -0.027 - TOP;                               // the platter stops just under the record
   const shapes = useMemo(() => ({
-    top: slabGeometry(PLINTH.w, PLINTH.h, PLATE, 0.2, 0.022),
+    top: slabGeometry(PLINTH.w, PLINTH.h, PLATE, 0.125, 0.016),
+    inlay: slabGeometry(PLINTH.w - .24, PLINTH.h - .24, .012, .045, .005),
+    recess: slabGeometry(PLINTH.w - .19, PLINTH.h - .19, .009, .058, .003),
     under: slabGeometry(PLINTH.w - 0.1, PLINTH.h - 0.1, PLINTH.d - PLATE, 0.16, 0.02),
     // the platter, machined in two steps: a wider foot, and the rim the record lies within
     platter: turned([[R * 1.06, 0], [R * 1.06, tall * 0.44], [R * 1.05, tall * 0.5], [R * 1.04, tall * 0.5], [R * 1.04, tall - 0.014], [R * 1.028, tall], [0, tall]], 128),
     // the start button: its face dished for the fingertip
     button: turned([[0.128, 0], [0.128, 0.036], [0.119, 0.047], [0.106, 0.047], [0.082, 0.04], [0.04, 0.0335], [0, 0.0325]], 48),
   }), [tall]);
-  const strobeGeo = useMemo(() => new THREE.SphereGeometry(0.012, 6, 5), []);
+  const strobeGeo = useMemo(() => new THREE.SphereGeometry(0.009, 5, 4), []);
   useEffect(() => () => strobeGeo.dispose(), [strobeGeo]);
   const ring = useRef<THREE.MeshBasicMaterial>(null!);
   const speed = useRef<THREE.MeshBasicMaterial>(null!);
@@ -665,9 +714,9 @@ function Plinth() {
     const inst = strobeMesh.current;
     if (!inst) return;
     const dummy = new THREE.Object3D();
-    for (let idx = 0; idx < 36; idx++) {
-      const a = (idx / 36) * TAU;
-      dummy.position.set(Math.cos(a) * R * 1.052, Math.sin(a) * R * 1.052, 0);
+    for (let idx = 0; idx < 156; idx++) {
+      const a = (idx / 156) * TAU;
+      dummy.position.set(Math.cos(a) * R * 1.054, Math.sin(a) * R * 1.054, 0);
       dummy.updateMatrix();
       inst.setMatrixAt(idx, dummy.matrix);
     }
@@ -678,7 +727,7 @@ function Plinth() {
     const st = useStore.getState();
     const d = Math.min(dt, 0.05);
     const k = 1 - Math.exp(-8 * d);
-    const activeCol = st.look === 'swiss' ? '#e84d1c' : st.accent;
+    const activeCol = st.look === 'cinema' ? st.accent : '#b32610';
     const idleCol = st.look === 'swiss' ? '#b8b2a7' : '#2b2622';
     ring.current.color.lerp(tmpColor.set(st.intent ? activeCol : idleCol), k);
     speed.current.color.lerp(tmpColor.set(activeCol).multiplyScalar(st.intent ? 0.95 : 0.58), k);
@@ -686,7 +735,7 @@ function Plinth() {
       halo.current.color.lerp(tmpColor.set(st.accent), k);
       halo.current.opacity = damp(halo.current.opacity, st.intent ? 0.62 : 0.28, 5, d);
     }
-    if (strobeMesh.current && st.intent) {
+    if (strobeMesh.current && st.intent && !still) {
       strobeMesh.current.rotation.z -= SPIN * d;
     }
     tmpColor.set(st.intent ? activeCol : idleCol);
@@ -695,12 +744,20 @@ function Plinth() {
 
   return (
     <>
-      <mesh geometry={shapes.top} material={[plate, cut]} position={[PLINTH.x, PLINTH.y, TOP]} />
+      <mesh geometry={shapes.top} material={look === 'kissa' ? plate : [plate,cut]} position={[PLINTH.x, PLINTH.y, TOP]} />
+      {look === 'kissa' && <>
+        <mesh geometry={shapes.recess} material={mats.dark} position={[PLINTH.x, PLINTH.y, TOP+.006]} />
+        <mesh geometry={shapes.inlay} material={[mats.graphite,cut]} position={[PLINTH.x, PLINTH.y, TOP+.015]} />
+      </>}
+      <mesh position={[PLINTH.x, PLINTH.y, TOP+.017]} renderOrder={1}>
+        <planeGeometry args={[PLINTH.w, PLINTH.h]} />
+        <meshBasicMaterial map={lettering} transparent depthWrite={false} toneMapped={false}/>
+      </mesh>
       <mesh geometry={shapes.under} material={body} position={[PLINTH.x, PLINTH.y, TOP - PLATE]} />
       <mesh geometry={shapes.platter} material={platterMat} position-z={TOP} />
       {/* 01 KISSA: Machined brass strobe dots around the platter bevel (single InstancedMesh draw call) */}
       {look === 'kissa' && (
-        <instancedMesh ref={strobeMesh} args={[strobeGeo, mats.strobeDot, 36]} position-z={TOP + tall * 0.52} castShadow={false} receiveShadow={false} />
+        <instancedMesh ref={strobeMesh} args={[strobeGeo, mats.strobeDot, 156]} position-z={TOP + tall * 0.53} castShadow={false} receiveShadow={false} />
       )}
       {/* 03 CINEMA: Luminous album-color underglow ring halo around the platter foot */}
       {look === 'cinema' && (
@@ -728,13 +785,17 @@ function Plinth() {
           onPointerOver={() => point(true)}
           onPointerOut={() => point(false)}
         />
-        <mesh rotation-x={up} position={[0.34, -0.1, 0.015]} material={btnMat}><cylinderGeometry args={[0.05, 0.055, 0.03, 32]} /></mesh>
-        <mesh rotation-x={up} position={[0.5, -0.1, 0.015]} material={btnMat}><cylinderGeometry args={[0.05, 0.055, 0.03, 32]} /></mesh>
-        <mesh position={[0.34, 0.0, 0.004]}><circleGeometry args={[0.018, 20]} /><meshBasicMaterial ref={speed} color="#2b2622" toneMapped={false} /></mesh>
-        <mesh position={[0.5, 0.0, 0.004]}><circleGeometry args={[0.015, 20]} /><meshBasicMaterial color={look === 'swiss' ? '#9e9990' : '#1d1a17'} toneMapped={false} /></mesh>
+        {[prev, () => next()].map((action,i) => (
+          <mesh key={i} rotation-x={up} position={[-.097,.39 + i*.23,.038]} material={btnMat}
+            onClick={e => { e.stopPropagation(); action(); }}
+            onPointerOver={() => point(true)} onPointerOut={() => point(false)}>
+            <cylinderGeometry args={[.077,.084,.041,36]} />
+          </mesh>
+        ))}
+        <mesh position={[.21,-.095,.018]}><circleGeometry args={[.019,20]}/><meshBasicMaterial ref={speed} color="#2b2622" toneMapped={false}/></mesh>
       </group>
       {/* Authentic audiophile stylus target-light turret at front-right corner of platter */}
-      <group position={[1.48, -1.32, TOP]}>
+      <group position={[1.86, -.91, TOP]}>
         <mesh rotation-x={up} position-z={0.035} material={mats.dark}><cylinderGeometry args={[0.068, 0.078, 0.07, 24]} /></mesh>
         <mesh rotation-x={up} position-z={0.075} material={btnMat}><cylinderGeometry args={[0.052, 0.064, 0.022, 24]} /></mesh>
         <mesh position={[-0.03, 0.03, 0.062]}><sphereGeometry args={[0.018, 12, 10]} /><meshBasicMaterial color={look === 'swiss' ? '#e84d1c' : '#ffe2a0'} toneMapped={false} /></mesh>
@@ -762,13 +823,28 @@ function Record() {
   useEffect(() => () => baker.dispose(), [baker]);
   const vinyl = useMemo(() => {
     const maps = baker;
-    return new THREE.MeshPhysicalMaterial({
-      color: '#060606', metalness: 0.03, roughness: 0.46, roughnessMap: maps.rough, envMapIntensity: 0.36,
+    const disc = new THREE.MeshPhysicalMaterial({
+      color: '#090a0e', metalness: 0.05, roughness: 0.72, roughnessMap: maps.rough, envMapIntensity: 0.22,
       normalMap: maps.normal, normalScale: new THREE.Vector2(1.18, 1.18),
-      anisotropy: 0.98, anisotropyMap: maps.aniso,
-      clearcoat: 0.24, clearcoatRoughness: 0.26,
-      ior: 1.95, iridescence: 0.34, iridescenceIOR: 1.75, iridescenceThicknessMinimum: 190, iridescenceThicknessMaximum: 620,
+      anisotropy: 0.94, anisotropyMap: maps.aniso,
+      clearcoat: 0.12, clearcoatRoughness: 0.34,
+      ior: 1.48, iridescence: 0.18, iridescenceIOR: 1.75, iridescenceThicknessMinimum: 190, iridescenceThicknessMaximum: 620,
     });
+    // Compress only hot reflections. The gloss stays directional without
+    // blowing out the runout or losing the alternating bands of grooves.
+    disc.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float peak = max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+        float rings = length(vRoughnessMapUv - .5) * 2.;
+        // Fade bands below the sampling limit on small screens.
+        float density = fwidth(rings);
+        float groove = sin(rings * 815.) * .11 * (1.-smoothstep(.002,.005,density))
+          + sin(rings * 395.) * .07 * (1.-smoothstep(.005,.010,density));
+        outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight,vec3(.25,.6,.15))),.30);
+        outgoingLight *= (1. + groove * smoothstep(.40,.47,rings)) / (1. + 2.25 * peak);
+        #include <opaque_fragment>`);
+    };
+    return disc;
   }, [baker]);
   const waxMap = useMemo(deadWaxTexture, []);
   // matt paper that takes little of the room's light: under the lamps a glossier, whiter one lifted the dark paper to the colour of its own print (measured: the title was unreadable)
@@ -808,7 +884,7 @@ function Record() {
     }
 
     if (!r.held) {                                         // the platter has weight: it takes a moment to get going and to stop
-      r.speed = damp(r.speed, st.intent ? SPIN : 0, 2.2, d);
+      r.speed = damp(r.speed, st.intent && !still ? SPIN : 0, 2.2, d);
       r.angle -= r.speed * d;
     }
     spin.current.rotation.z = r.angle;
@@ -839,15 +915,21 @@ function Record() {
       if (begun || Math.abs(acc) > 0.06) { scratch((acc / TAU) * 12000, !begun); begun = true; }
       wake(invalidate);
     };
-    const up = () => {
+    const up = (event: Event) => {
       removeEventListener('pointermove', move);
+      removeEventListener('pointerup',up);
+      removeEventListener('pointercancel',up);
+      removeEventListener('blur',up);
       r.held = false;
       document.body.style.cursor = '';
-      if (begun) endScratch(true); else toggle();
+      if (begun) endScratch(event.type === 'pointerup');
+      else if (event.type === 'pointerup') toggle();
       invalidate();
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up, { once: true });
+    addEventListener('pointercancel',up,{ once:true });
+    addEventListener('blur',up,{ once:true });
   };
 
   return (
@@ -904,7 +986,7 @@ function Tonearm() {
   }), []);
   const tubeMat = look === 'swiss' ? mats.blackArm : mats.steel;
   const collarMat = look === 'kissa' ? mats.brass : mats.steel;
-  const weightMat = look === 'kissa' ? mats.brass : mats.weight;
+  const weightMat = mats.weight;
   // the headshell: narrow where it meets the tube, wider over the cartridge, rounded at the front
   const shell = useMemo(() => {
     const p = new THREE.Shape();
@@ -937,9 +1019,9 @@ function Tonearm() {
     deckNow.armClear = r.angle - TO_CENTRE > ARM_CLEAR;
     arm.current.rotation.z = r.angle;
     arm.current.position.z = ARM_H + r.lift;
-    mats.body.color.lerp(tmpColor.set(st.look === 'swiss' ? '#e84d1c' : st.accent), 1 - Math.exp(-3 * d));
+    mats.body.color.lerp(tmpColor.set(st.look === 'cinema' ? st.accent : '#b32610'), 1 - Math.exp(-3 * d));
     // Authentic stylus target groove glow: softly illuminates the vinyl track right beneath the needle tip while playing
-    const needleDown = on && r.lift < 0.025;
+    const needleDown = !still && on && r.lift < 0.025;
     const pulse = needleDown ? 0.52 + 0.16 * Math.sin(s.clock.elapsedTime * 5.2) : 0;
     stylusGlow.current.opacity = damp(stylusGlow.current.opacity, pulse, 8, d);
     stylusGlow.current.color.lerp(tmpColor.set(st.look === 'swiss' ? '#ff6a33' : st.accent), 1 - Math.exp(-5 * d));
@@ -962,7 +1044,7 @@ function Tonearm() {
         <mesh rotation-x={up} material={collarMat}><cylinderGeometry args={[0.078, 0.086, 0.1, 48]} /></mesh>
         <mesh rotation-x={up} position-z={0.058} material={mats.dark}><cylinderGeometry args={[0.04, 0.04, 0.02, 32]} /></mesh>
         {/* the tube, thinner toward the headshell; the stub behind the pivot and the counterweight on it */}
-        <mesh position-x={ARM / 2} rotation-z={up} material={tubeMat}><cylinderGeometry args={[0.025, 0.015, ARM, 20]} /></mesh>
+        <mesh position-x={ARM / 2} rotation-z={up} material={tubeMat}><cylinderGeometry args={[0.036, 0.025, ARM, 24]} /></mesh>
         <mesh position-x={-0.17} rotation-z={up} material={tubeMat}><cylinderGeometry args={[0.014, 0.014, 0.24, 16]} /></mesh>
         <mesh position-x={-0.35} rotation-z={up} material={weightMat}><cylinderGeometry args={[0.118, 0.118, 0.27, 48]} /></mesh>
         <mesh position-x={-0.35} rotation-z={up} material={mats.dark}><cylinderGeometry args={[0.121, 0.121, 0.05, 48]} /></mesh>
@@ -996,7 +1078,7 @@ function Tonearm() {
 /* ───────── sleeves: the album on stage leans against the plinth's left side, the next one lies small on the right ───────── */
 type Role = 'cur' | 'next' | 'gone';
 const POSE: Record<Exclude<Role, 'gone'>, { p: [number, number, number]; ry: number; rz: number; s: number; dim: number }> = {
-  cur: { p: [-2.91, RECORD[1] - 0.1, TABLE + 0.265], ry: -0.16, rz: 0, s: 1, dim: 0.9 },     // left edge on the table, right edge on the plinth
+  cur: { p: [-2.99, RECORD[1] - 0.1, TABLE + 0.265], ry: -0.16, rz: .024, s: .94, dim: 1 },     // left edge on the table, right edge on the plinth
   next: { p: [3.24, RECORD[1] + 0.12, TABLE + 0.035], ry: 0, rz: -0.07, s: 0.46, dim: 0.8 },
 };
 
@@ -1031,7 +1113,7 @@ async function drawCaption(t: Track, shuffled: boolean, light: boolean) {
    Three things keep the picture true all the same: it gives off a little of its own light (the print stays readable where the
    key light falls thin), colours are not passed through the scene's film curve (they would grey), and only the brightest,
    least coloured parts are eased under a ceiling: white settles at paper white while a strong red or yellow keeps its strength. */
-const PRINT = { lit: 0.3, own: 0.22 };            // how much of the cover's colour answers the lights · how much it shows regardless
+const PRINT = { lit: 0.074, own: 0.68 };            // how much of the cover's colour answers the lights · how much it shows regardless
 
 /** One sheet of wear for every sleeve. Green: how matt the print is (paper fibre, duller where it has been rubbed).
     Blue: where the ink has gone pale, along the ring the record presses into the card from inside, and at the edges. */
@@ -1065,12 +1147,12 @@ function worn() {
 
 function printed() {
   // a third of the shine card would have: at full strength the lights' reflections lie over the picture like a veil and its blacks go grey
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#000000', emissive: '#000000', roughness: 1, roughnessMap: worn(), metalness: 0, specularIntensity: 0.3, envMapIntensity: 0.5, transparent: true, toneMapped: false });
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#000000', emissive: '#000000', roughness: 1, roughnessMap: worn(), metalness: 0, specularIntensity: 0.11, envMapIntensity: 0.5, transparent: true, toneMapped: false });
   mat.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <map_fragment>', /* glsl */ `#include <map_fragment>
         float scuff = texture2D( roughnessMap, vRoughnessMapUv ).b;
-        diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.84, 0.82, 0.78 ), scuff * 0.2 );`)
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.84, 0.82, 0.78 ), scuff * 0.04 );`)
       .replace('#include <opaque_fragment>', /* glsl */ `#include <opaque_fragment>
         {
           float hi = max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) ), lo = min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) );
@@ -1134,7 +1216,7 @@ function Contacts() {
         <planeGeometry args={[PLINTH.w + M * 2, PLINTH.h + M * 2]} />
         <meshBasicMaterial map={maps.plinth} color="#000000" transparent opacity={strength} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh position={[C.p[0] + (SLEEVE / 2) * Math.cos(C.ry) - 0.03 + 0.31, C.p[1], TOP + 0.004]} renderOrder={-1}>
+      <mesh position={[C.p[0] + (SLEEVE * C.s / 2) * Math.cos(C.ry) - 0.03 + 0.31, C.p[1], TOP + 0.004]} renderOrder={-1}>
         <planeGeometry args={[0.62, SLEEVE]} />
         <meshBasicMaterial ref={lean} map={maps.lean} color="#000000" transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
@@ -1172,7 +1254,7 @@ function Sleeve({ track, role, shuffled, light }: { track: Track; role: Role; sh
   const card = useRef<THREE.MeshStandardMaterial>(null!);
   const face = useMemo(printed, []);
   const m = useRef({ o: 0, dim: role === 'next' ? 0.8 : 1, cap: 0, over: false, exit: null as THREE.Vector3 | null });
-  useEffect(() => () => face.dispose(), [face]);
+  useEffect(() => () => { face.roughnessMap?.dispose(); face.dispose(); }, [face]);
   // the cover arrives after the sleeve does: the same picture is what the lights fall on and what the print gives off itself
   useEffect(() => { face.map = face.emissiveMap = tex; face.needsUpdate = true; invalidate(); }, [face, tex, invalidate]);
 
@@ -1282,6 +1364,7 @@ function Sleeves() {
     return () => clearTimeout(tidy);
   }, [cur, nxt]);
 
+  if (width < 680) return null;
   return <>{items.map(it => <Sleeve key={it.key} track={it.track} role={it.role} shuffled={shuffle} light={light} />)}</>;
 }
 
@@ -1420,12 +1503,12 @@ function Lights() {
     if (!sceneOn) return;
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = studio(look === 'swiss' ? '#d8d2c7' : glow);
-    const env = pmrem.fromScene(room, 0.03).texture;
-    scene.environment = env;
+    const env = pmrem.fromScene(room, .035);
+    scene.environment = env.texture;
     pmrem.dispose();
     room.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose(); } });
     invalidate();
-    return () => { env.dispose(); };
+    return () => { scene.environment = null; env.dispose(); };
   }, [gl, scene, glow, look, sceneOn, invalidate]);
 
   useFrame(() => {
@@ -1438,9 +1521,9 @@ function Lights() {
   });
 
   const amb = look === 'swiss' ? 0.68 : look === 'kissa' ? 0.18 : 0.09;
-  const keyInt = look === 'swiss' ? 7.8 : look === 'kissa' ? 10.6 : 8.6;
-  const keyCol = look === 'swiss' ? '#fffdf8' : look === 'kissa' ? '#ffe3bc' : '#edf2ff';
-  const rimInt = look === 'swiss' ? 22 : look === 'cinema' ? 68 : 48;
+  const keyInt = look === 'swiss' ? 7.8 : look === 'kissa' ? 6.8 : 7.6;
+  const keyCol = look === 'swiss' ? '#fffdf8' : look === 'kissa' ? '#ffedd2' : '#edf2ff';
+  const rimInt = look === 'swiss' ? 22 : look === 'cinema' ? 54 : 24;
 
   return (
     <>
@@ -1495,7 +1578,7 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
   useEffect(() => {
     const P = ptr.current;
     const move = (e: PointerEvent) => {
-      if (!useStore.getState().sceneOn) return;
+      if (still || !useStore.getState().sceneOn || e.pointerType === "touch") return;
       P.x = (e.clientX / innerWidth) * 2 - 1;
       P.y = 1 - (e.clientY / innerHeight) * 2;
       P.at = performance.now();
@@ -1509,8 +1592,11 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
       if (now.view !== before.view && before.sceneOn && !still) m.current.fly = true;
       wake(invalidate);
     });
-    stageBox.changed = () => wake(invalidate);
-    return () => { removeEventListener('pointermove', move); clearTimeout(P.timer); off(); stageBox.changed = () => {}; };
+    const resume = () => { still = motionPreference.matches; wake(invalidate); };
+    motionPreference.addEventListener('change',resume);
+    document.addEventListener('visibilitychange', resume);
+    stageBox.changed = resume;
+    return () => { motionPreference.removeEventListener('change',resume); document.removeEventListener('visibilitychange',resume); removeEventListener('pointermove', move); clearTimeout(P.timer); off(); stageBox.changed = () => {}; };
   }, [invalidate]);
 
   useFrame(() => { pace.last = performance.now(); }, -1);   // runs before every other part's frame work
@@ -1526,12 +1612,12 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
     const st = useStore.getState();
     const phoneStage = st.view === 'play' && size.width < 680;
     const compact = st.view === 'home' || phoneStage;       // no waiting sleeve on home or narrow phones: frame sleeve + plinth generously
-    const frameW = FRAME.w - (phoneStage ? 1.92 : compact ? 1.75 : 0);
+    const frameW = phoneStage ? 4.68 : compact ? 7.22 : FRAME.w;
     const ts = b.w ? Math.min(1.15, (b.w * unit) / frameW, (b.h * unit) / FRAME.h) : 0.7;
-    const tx = (b.w ? (b.x + b.w / 2 - size.width / 2) * unit : 0) + (compact ? (phoneStage ? 0.8 : 0.78) * ts : 0);
+    const tx = (b.w ? (b.x + b.w / 2 - size.width / 2) * unit : 0) + (compact ? (phoneStage ? -PLINTH.x : 0.88) * ts : 0);
     // On tall portrait phones, nudge the turntable slightly closer to the title below so there is no empty black gap
     const spareY = phoneStage && b.h ? Math.max(0, b.h * unit - FRAME.h * ts) : 0;
-    const ty = (b.h ? -(b.y + b.h / 2 - size.height / 2) * unit : 0) - spareY * 0.24;
+    const ty = (b.h ? -(b.y + b.h / 2 - size.height / 2) * unit : 0) - spareY * 0.12;
     if (!P.placed && b.w) { G.position.set(tx, ty, 0); G.scale.setScalar(ts); P.placed = true; }
     if (P.placed && !P.shown) { P.shown = true; onShown(); }   // the first frame with everything in its place: the canvas may fade in
     // between the main page's corner and the stage it is the same turntable, carried: it leaves where it stands, comes a little
@@ -1558,7 +1644,7 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
     rig.px = damp(rig.px, wantX, idle ? 1.4 : 4, d);
     rig.py = damp(rig.py, wantY, idle ? 1.4 : 4, d);
     const loungeOn = st.view === 'play' && st.angle === 'lounge' && size.width >= 640;
-    const targetTiltX = (loungeOn ? -0.46 : -0.18) - rig.py * 0.06 + 0.05 * lift;
+    const targetTiltX = (loungeOn ? -0.53 : phoneStage ? -.25 : st.angle === 'top' ? -.025 : -.18) - rig.py * 0.06 + 0.05 * lift;
     P.tiltX = damp(P.tiltX, targetTiltX, 6.5, d);
     tilt.current.rotation.y = rig.px * (loungeOn ? 0.13 : 0.1) + flight.way * 0.07 * lift;
     tilt.current.rotation.x = P.tiltX;
@@ -1595,7 +1681,7 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
           <TableSurface />
           <Contacts />
           <Sleeves />
-          <PlatterAura />
+          {look === 'cinema' && <PlatterAura />}
           <group
             ref={deck}
             position={[RECORD[0], RECORD[1], 0]}

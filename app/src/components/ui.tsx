@@ -24,7 +24,7 @@ export function Tip({ label, keys, side = 'top', children }: { label: string; ke
           side={side}
           sideOffset={10}
           collisionPadding={8}
-          className="z-[60] flex origin-(--radix-tooltip-content-transform-origin) animate-pop items-center gap-2 rounded-lg border border-ink/14 bg-surface/96 px-2.5 py-1.5 text-[12px] text-ink shadow-[0_10px_30px_rgb(0_0_0/0.25)] backdrop-blur-md"
+          className="z-[60] flex origin-(--radix-tooltip-content-transform-origin) animate-pop items-center gap-2 rounded-lg border border-ink/14 bg-surface/96 px-2.5 py-1.5 text-[12px] text-ink shadow-[0_10px_30px_rgb(0_0_0/0.25)]"
         >
           {label}
           {keys && <span className="flex gap-1">{keys.split(' ').map(k => <Kbd key={k}>{k}</Kbd>)}</span>}

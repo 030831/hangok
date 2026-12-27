@@ -4,8 +4,8 @@
      03 cinema — Full-Bleed Active Theory Audiovisual Stage (turntable floating over monumental backdrop type + sweeping 640px harmonic stage) */
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { ChevronRight, Minimize2, Shuffle } from 'lucide-react';
-import { useStore, cn } from '../store';
+import { ChevronRight, Minimize2, Shuffle, Layers, Disc3 } from 'lucide-react';
+import { useStore, cn, setAngle } from '../store';
 import { albumName, cover, credits, headline, next, nextIndex, pad, prev, subline } from '../player';
 import { reportStage } from '../bridge';
 import { Spectrum } from './Spectrum';
@@ -66,7 +66,7 @@ function AnimatedTitle({ align, tone, sizeMap }: { align: 'left' | 'center'; ton
           )}
         >
           {words.map((word, w) => (
-            <span key={w} aria-hidden className="inline-block whitespace-nowrap">
+            <span key={w} aria-hidden className="inline-block max-w-full">
               {[...word].map((ch, k) => (
                 <motion.span key={k} variants={letter} className={cn('inline-block', /[.,…]/.test(ch) && "[font-family:'Noto_Serif_KR',serif]")}>{ch}</motion.span>
               ))}
@@ -83,6 +83,7 @@ function AnimatedTitle({ align, tone, sizeMap }: { align: 'left' | 'center'; ton
 
 /** Corner telemetry tailored to each Awwwards look. */
 function StageTelemetry() {
+  const angle = useStore(s => s.angle);
   const i = useStore(s => s.i);
   const n = useStore(s => s.queue.length);
   const from = useStore(s => s.from);
@@ -92,13 +93,20 @@ function StageTelemetry() {
     <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex items-center justify-between px-[clamp(1rem,2.6vw,2.5rem)]">
       <span
         className={cn(
-          'truncate border border-[var(--border-subtle)] bg-surface/85 px-2.5 py-1 font-mono text-[11px] tracking-[0.05em] text-[var(--muted)]',
+          'max-[680px]:hidden truncate border border-[var(--border-subtle)] bg-surface/85 px-2.5 py-1 font-mono text-[11px] tracking-[0.05em] text-[var(--muted)]',
           isSwiss ? 'rounded-[4px]' : 'rounded-full',
         )}
       >
         {from} · {i + 1} / {n}
       </span>
       <div className="pointer-events-auto shrink-0">
+        {!focus && <button type="button" className="stage-angle"
+          onClick={() => setAngle(angle === 'top' ? 'lounge' : 'top')}
+          aria-label={angle === 'top' ? '비스듬히 보기' : '위에서 보기'}
+          title="카메라 전환 (A)">
+          {angle === 'top' ? <Layers size={14}/> : <Disc3 size={14}/>}
+          {angle === 'top' ? '비스듬히 보기' : '위에서 보기'}
+        </button>}
         {focus && (
           <button
             type="button"
@@ -210,23 +218,23 @@ export function Stage() {
               )}
             </div>
             <p className="micro-label pointer-events-none absolute bottom-3 left-11 hidden text-ink/38 @[58rem]:block">
-              OBJECT NO. {pad(i + 1)} — BRAUN ALUMINUM EDITION
+              OBJECT NO. {pad(i + 1)} — HANGOK
             </p>
           </div>
 
           {/* Right Swiss Exhibition Placard (stacks cleanly on narrow screens) */}
-          <aside
+          <aside data-panel="swiss"
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
             className="pointer-events-auto flex flex-col justify-between border-t border-ink/15 bg-surface/[0.94] px-5 py-3 @[58rem]:border-l @[58rem]:border-t-0 @[58rem]:px-6 @[58rem]:py-5"
           >
             <div className="hidden items-center justify-between border-b border-ink/12 pb-3 @[58rem]:flex">
-              <span className="micro-label text-accent">EXHIBITION PLACARD</span>
+              <span className="micro-label text-accent">재생 정보</span>
               <span className="font-mono text-[11px] font-semibold tabular-nums text-ink/55">№ {pad(i + 1)} / {n}</span>
             </div>
 
             <div className="my-auto py-1 @[58rem]:py-4">
-              <p className="type-display hidden text-[3.4rem] leading-none text-ink/12 @[58rem]:block">{pad(i + 1)}</p>
+              <p className="swiss-number type-display hidden text-[2.8rem] leading-none text-ink/22 @[58rem]:block">{pad(i + 1)}</p>
               <div className="@[58rem]:mt-2">
                 <div className="hidden @[58rem]:block">
                   <AnimatedTitle align="left" tone="ink" sizeMap={SIZE_LEFT} />
@@ -278,22 +286,23 @@ export function Stage() {
           )}
         </div>
         <div
-          className="pointer-events-auto mx-[clamp(0.75rem,2.6vw,2.5rem)] mb-2 border-t border-[var(--border-subtle)] pt-2.5 sm:mb-2.5 sm:pt-3"
+          className="stage-readout pointer-events-auto mx-[clamp(0.75rem,2.6vw,2.5rem)] mb-2 border-t border-[var(--border-subtle)] pt-2.5 sm:mb-2.5 sm:pt-3"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
           <div className={cn('grid grid-cols-1 items-end gap-3', eqOpen && '@[50rem]:grid-cols-[minmax(0,1fr)_auto] @[50rem]:gap-7')}>
             <div className="min-w-0">
-              <p className="mb-2 hidden truncate text-sm text-ink/60 @[50rem]:block">{albumName(t)}</p>
+              <p className="stage-source mb-2 hidden truncate text-sm text-ink/60 @[50rem]:block">{playing ? "재생 중" : "대기 중"} · 33⅓ RPM · {t.len}{albumName(t) !== headline(t) && " · " + albumName(t)}</p>
               <div className="hidden @[50rem]:block">
                 <AnimatedTitle align="left" tone="accent" sizeMap={SIZE_LEFT} />
               </div>
-              <div className="@[50rem]:hidden">
+              <div className="phone-record @[50rem]:hidden">
+                <img src={cover(t,'1e02')} alt="" className="size-14 rounded-[3px]"/>
                 <AnimatedTitle align="center" tone="accent" sizeMap={SIZE_CENTER} />
               </div>
             </div>
             {eqOpen && (
-              <div className="shrink-0">
+              <div className="stage-meter shrink-0">
                 <Spectrum />
               </div>
             )}
@@ -313,7 +322,7 @@ export function Stage() {
           <img src={cover(t, 'b273')} alt={`${albumName(t)} 앨범 커버`} className="absolute left-1/2 top-[8%] h-[84%] -translate-x-1/2 rounded-[2px] shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9)]" />
         )}
       </div>
-      <div className="pointer-events-auto px-4 pb-2 pt-1 sm:px-6 sm:pb-2.5" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="stage-theater pointer-events-auto px-4 pb-2 pt-1 sm:px-6 sm:pb-2.5" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <AnimatedTitle align="center" tone={look === 'swiss' ? 'ink' : 'accent'} sizeMap={SIZE_CENTER} />
         {eqOpen && (
           <div className="mt-2 sm:mt-2.5">

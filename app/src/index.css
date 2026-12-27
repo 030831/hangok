@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./listening.css";
+@import "./record.css";
 
 /* Design tokens for all 3 Awwwards exhibition directions:
      kissa  — Tokyo Jazz Kissa (warm walnut, champagne brass, obsidian-espresso room)
@@ -56,18 +57,18 @@
   :root[data-look="kissa"] {
     color-scheme: dark;
     transition: --accent 1.2s ease, --glow 1.2s ease, background-color 0.45s ease, color 0.35s ease;
-    --room: #0b0806;
-    --ink: #f5ede0;
-    --surface: #14100d;
-    --surface-2: #1d1712;
+    --room: #100f0e;
+    --ink: #fbf4e8;
+    --surface: #191816;
+    --surface-2: #24211e;
     --border-subtle: rgb(232 198 140 / 0.12);
     --border-strong: rgb(232 198 140 / 0.28);
-    --muted: rgb(245 237 224 / 0.64);
-    --faint: rgb(245 237 224 / 0.4);
+    --muted: rgb(245 237 224 / 0.72);
+    --faint: rgb(245 237 224 / 0.58);
     --radius-card: 18px;
     --radius-panel: 14px;
     --radius-pill: 999px;
-    --ui-accent: var(--accent);
+    --ui-accent: color-mix(in oklab, #ffbd6d 80%, var(--accent));
     --display-family: 'Fraunces', 'Noto Serif KR', 'Noto Serif JP', 'Batang', serif;
     --display-weight: 650;
     --display-track: -0.024em;
@@ -93,7 +94,7 @@
     --radius-card: 6px;
     --radius-panel: 6px;
     --radius-pill: 5px;
-    --ui-accent: #d94612;
+    --ui-accent: #b8380b;
     --display-family: var(--font-sans);
     --display-weight: 760;
     --display-track: -0.036em;
@@ -113,7 +114,7 @@
     --border-subtle: rgb(196 214 255 / 0.11);
     --border-strong: rgb(196 214 255 / 0.24);
     --muted: rgb(238 242 251 / 0.64);
-    --faint: rgb(238 242 251 / 0.4);
+    --faint: rgb(238 242 251 / 0.58);
     --radius-card: 18px;
     --radius-panel: 14px;
     --radius-pill: 999px;

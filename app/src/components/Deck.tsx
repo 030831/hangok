@@ -1,3 +1,4 @@
+import { queueStep } from '../order';
 /* Three distinct Awwwards Hi-Fi Consoles (zero redundant bottom-left timer, uniform precision timeline, zero WebGL backdrop-blur drag):
      01 kissa  — Floating Smoked-Walnut & Champagne-Brass Hardware Island with Uniform Machined Groove Timeline
      02 swiss  — Flush Dieter Rams Architectural Hardware Bar with Uniform Carbon-Paper Precision Rail
@@ -8,7 +9,7 @@ import { Popover, Slider } from 'radix-ui';
 import { ArrowUpRight, Disc3, Expand, ListOrdered, Minimize2, Pause, Play, Radio, Repeat1, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { toggleEq, useStore, cn } from '../store';
 import { useLivePos, usePhone } from '../hooks';
-import { albumName, clock, cover, headline, next, nextIndex, prev, seconds, seekTo, setRepeat, setShuffle, setView, setVolume, show, toggle, toggleMute } from '../player';
+import { albumName, clock, cover, headline, next, prev, seconds, seekTo, setRepeat, setShuffle, setView, setVolume, show, toggle, toggleMute } from '../player';
 import { relayClick, toggleWarmth } from '../crackle';
 import { MainNav } from './TopBar';
 import { EmbedDock } from './Overlays';
@@ -277,26 +278,18 @@ function QueuePopover({ compact }: { compact?: boolean }) {
   const i = useStore(s => s.i);
   const from = useStore(s => s.from);
   const shuffle = useStore(s => s.shuffle);
-  const upNext = useStore(s => s.upNext);
+  const order = useStore(s => s.order);
   const isSwiss = useStore(s => s.look === 'swiss');
   const [open, setOpen] = useState(false);
 
   const upcoming = useMemo(() => {
     const n = queue.length;
     if (n < 2) return [];
-    const first = nextIndex({ queue, i, shuffle, upNext });
-    const out: { idx: number; label?: string }[] = [];
-    if (first !== null) out.push({ idx: first, label: shuffle ? '다음 곡 · 섞어 듣기' : '다음 곡' });
-    if (!shuffle) {
-      for (let step = 2; step <= Math.min(7, n - 1); step++) out.push({ idx: (i + step) % n });
-    } else {
-      for (let step = 1; step < n && out.length < 7; step++) {
-        const idx = (i + step) % n;
-        if (idx !== first && idx !== i) out.push({ idx });
-      }
-    }
-    return out;
-  }, [queue, i, shuffle, upNext]);
+    return Array.from({length: Math.min(7,n-1)}, (_, offset) => ({
+      idx: queueStep(n, order, i, offset+1)!,
+      label: offset ? undefined : shuffle ? '다음 곡 · 섞어 듣기' : '다음 곡',
+    }));
+  }, [queue, i, shuffle, order]);
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>

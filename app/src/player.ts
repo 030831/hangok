@@ -1,3 +1,4 @@
+import { shuffledOrder, queueStep } from './order';
 /* What plays, and when. Two players sit behind one set of controls:
      embed — Spotify's own player bar (works without setup, but has no volume control)
      sdk   — playback inside this page through the listener's Spotify app (volume, and the liked list kept fresh) */
@@ -44,30 +45,8 @@ let noticeTimer = 0;
 let switchUntil = 0;              // while a song is being swapped in, a "paused" report does not mean the listener paused
 let wantPlay = false;
 let loadedId: string | null = null;
-let lastShuffled: number | null = null;
-const trail: number[] = [];       // songs passed through, so "previous" works in shuffle
-
-/** Pick a random queue index different from `curIdx` (and ideally from `avoid`) so shuffle previews are lively and deterministic. */
-function pickNext(n: number, curIdx: number, avoid?: number | null): number | null {
-  if (n < 2) return null;
-  let k = curIdx;
-  const skip = n > 2 && avoid != null && avoid !== curIdx ? avoid : -1;
-  for (let tries = 0; tries < 8; tries++) {
-    k = Math.floor(Math.random() * n);
-    if (k !== curIdx && k !== skip) break;
-  }
-  if (k === curIdx) k = (curIdx + 1) % n;
-  lastShuffled = k;
-  return k;
-}
-
-/** Which track in `queue` comes next, in both sequential and shuffle modes. */
-export function nextIndex(s: Pick<State, 'queue' | 'i' | 'shuffle' | 'upNext'>): number | null {
-  const n = s.queue.length;
-  if (n < 2) return null;
-  if (!s.shuffle) return (s.i + 1) % n;
-  if (s.upNext !== null && s.upNext >= 0 && s.upNext < n && s.upNext !== s.i) return s.upNext;
-  return (s.i + 1) % n;
+export function nextIndex(s: Pick<State, 'queue' | 'i' | 'order'>) {
+  return queueStep(s.queue.length, s.order, s.i);
 }
 
 /** One line of news above the controls, with at most one thing it offers to do.
@@ -90,7 +69,7 @@ async function paint(t: Track) {
 }
 
 /* ───────── choosing a song ───────── */
-export function show(i: number, opt: { play?: boolean; load?: boolean; dir?: 1 | -1; list?: Track[]; from?: string; upNext?: number | null } = {}) {
+export function show(i: number, opt: { play?: boolean; load?: boolean; dir?: 1 | -1; list?: Track[]; from?: string } = {}) {
   const s = get();
   const list = opt.list ?? s.queue;
   const n = list.length;
@@ -98,12 +77,8 @@ export function show(i: number, opt: { play?: boolean; load?: boolean; dir?: 1 |
   const k = ((i % n) + n) % n;
   const t = list[k];
   const play = opt.play ?? s.intent;
-  const upNext = s.shuffle
-    ? (opt.upNext !== undefined && opt.upNext !== null && opt.upNext >= 0 && opt.upNext < n && opt.upNext !== k
-      ? opt.upNext
-      : pickNext(n, k, s.upNext))
-    : null;
-  const where = { queue: list, from: opt.from ?? s.from, i: k, upNext, dir: opt.dir ?? (k >= s.i ? 1 : -1) };
+  const order = list === s.queue ? s.order : s.shuffle ? shuffledOrder(n) : [];
+  const where = { queue: list, from: opt.from ?? s.from, i: k, order, dir: opt.dir ?? (k >= s.i ? 1 : -1) };
 
   save(KEY.last, t.id);
   if (location.hash.slice(1) !== t.id) history.replaceState(history.state, '', `#${t.id}`);
@@ -126,7 +101,6 @@ export function show(i: number, opt: { play?: boolean; load?: boolean; dir?: 1 |
     That list is then what "previous" and "next" walk through. */
 export function play(list: Track[], k: number, from: string) {
   const fresh = get().queue !== list;
-  if (fresh) trail.length = 0;
   show(k, { play: true, list, from, ...(fresh ? { dir: 1 as const } : {}) });
 }
 
@@ -151,20 +125,13 @@ function loadShown(t: Track) {
 
 export function next(auto = false) {
   const s = get();
-  trail.push(s.i);
-  if (trail.length > 300) trail.shift();
   const k = nextIndex(s) ?? 0;
   show(k, { dir: 1, play: auto ? true : undefined });
 }
 
 export function prev() {
   const s = get();
-  if (s.shuffle && trail.length) {
-    const p = trail.pop()!;
-    show(p, { dir: -1, upNext: p !== s.i ? s.i : undefined });
-  } else {
-    show(s.i - 1, { dir: -1 });
-  }
+  show(queueStep(s.queue.length,s.order,s.i,-1) ?? 0, { dir: -1 });
 }
 
 function onEnded() {
@@ -235,8 +202,7 @@ export function toggleMute() {
 export function setShuffle(on: boolean) {
   const s = get();
   const n = s.queue.length;
-  const avoid = lastShuffled ?? (n > 2 ? (s.i + 1) % n : null);
-  set({ shuffle: on, upNext: on ? pickNext(n, s.i, avoid) : null });
+  set({ shuffle: on, order: on ? shuffledOrder(n) : [] });
   save(KEY.shuffle, on);
 }
 export function setRepeat(on: boolean) { set({ repeat: on }); save(KEY.repeat, on); }
@@ -449,13 +415,7 @@ function relist() {
     // the song on the platter stays on it; one that was just taken off the list plays on, from the list as it was
     const k = tracks.findIndex(t => t.id === cur()?.id);
     if (k >= 0) {
-      let upNext: number | null = null;
-      if (s.shuffle) {
-        const prevNextId = s.upNext !== null ? s.queue[s.upNext]?.id : null;
-        const kept = prevNextId ? tracks.findIndex(t => t.id === prevNextId) : -1;
-        upNext = kept >= 0 && kept !== k ? kept : pickNext(tracks.length, k);
-      }
-      Object.assign(patch, { queue: tracks, i: k, upNext });
+      Object.assign(patch, { queue: tracks, i: k, order: s.shuffle ? shuffledOrder(tracks.length) : [] });
     }
   }
   set(patch);
@@ -597,6 +557,18 @@ export async function boot() {
     return;
   }
   let base: Track[];
+  // Optional, ignored by Git. Only the owner's loopback preview has a
+  // default profile. Public Pages never requests a local or private file.
+  if (location.hostname === '127.0.0.1' && location.port === '8765' &&
+      !saved(KEY.history,null) && !saved(KEY.skipLocal,false)) {
+    try {
+      const res = await fetch('./private-backup/listener.local.json', { cache:'no-store' });
+      if (res.ok) {
+        const p = await res.json();
+        if (Array.isArray(p?.ids) && Array.isArray(p?.works) && p?.artists) save(KEY.history,p);
+      }
+    } catch { /* the public demo also runs locally without a profile */ }
+  }
   const localPersonal = saved<Track[] | null>(KEY.personalTracks, null);
   if (localPersonal && localPersonal.length) {
     base = localPersonal;
@@ -618,10 +590,10 @@ export async function boot() {
   const tracks = compose(base);
   const queue = tracks.length ? tracks : base;      // a listener who has taken every song off the list still gets a record to look at
   const startIdx = Math.max(0, queue.findIndex(t => t.id === wanted));
-  const upNext = get().shuffle ? pickNext(queue.length, startIdx, queue.length > 2 ? (startIdx + 1) % queue.length : null) : null;
+  const order = get().shuffle ? shuffledOrder(queue.length) : [];
   set({
     base, tracks, ids: new Set(tracks.map(t => t.id)), queue, from: tracks.length ? LIST : '추천',
-    i: startIdx, upNext, linked, ready: true,
+    i: startIdx, order, linked, ready: true,
   });
   history.replaceState({ view: get().view }, '', location.href);
   addEventListener('popstate', e => {

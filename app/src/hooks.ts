@@ -46,11 +46,11 @@ export function useKeys() {
     const onKey = (e: KeyboardEvent) => {
       const s = useStore.getState();
       const el = e.target;
-      if (!s.ready || s.setupOpen || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!(el instanceof Element) || el.matches('input, textarea')) return;   // a key event can also arrive on the document itself
+      if (e.defaultPrevented || !s.ready || s.setupOpen || s.dataOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!(el instanceof Element) || el.matches('input, textarea, select, [contenteditable=true]')) return;   // a key event can also arrive on the document itself
       const onSlider = el.getAttribute('role') === 'slider';      // arrows on a focused slider move that slider
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (key === ' ') { e.preventDefault(); toggle(); }
+      if (key === ' ') { if (el.closest('button, a, [role=button]')) return; e.preventDefault(); toggle(); }
       else if (key === '/') { e.preventDefault(); setList(true); requestAnimationFrame(() => document.getElementById('q')?.focus()); }
       else if (key === 'l') setList(!s.listOpen);
       else if (key === 's') setShuffle(!s.shuffle);
@@ -94,10 +94,7 @@ export function useKeys() {
         else say('소리 크기는 "Spotify 연결"을 한 뒤에 조절할 수 있습니다.');
       }
     };
-    // Space pressed on a focused button would also "click" it; one press should do one thing
-    const onKeyUp = (e: KeyboardEvent) => { if (e.key === ' ' && (e.target as HTMLElement).matches('button')) e.preventDefault(); };
     addEventListener('keydown', onKey);
-    addEventListener('keyup', onKeyUp);
-    return () => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKeyUp); };
+    return () => removeEventListener('keydown', onKey);
   }, []);
 }
