@@ -19,7 +19,12 @@ const TABS: [Tab, string][] = [['all', '전체'], ['liked', GROUPS.liked], ['key
 const SORTS: [SortMode, string][] = [['default', '기본순'], ['artist', '가수순'], ['short', '짧은곡']];
 
 const narrow = () => matchMedia('(max-width: 900px)').matches;
-const pick = (i: number) => { play(useStore.getState().tracks, i, LIST); if (narrow()) setList(false); };
+function pick(i: number, queued: boolean) {
+  const s = useStore.getState();
+  if (queued) play(s.queue, i, s.from);
+  else play(s.tracks, i, LIST);
+  if (narrow()) setList(false);
+}
 
 function Lit({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
@@ -45,7 +50,7 @@ function Played() {
   );
 }
 
-const Row = memo(function Row({ t, i, words, cursor }: { t: Track; i: number; words: string[]; cursor: boolean }) {
+const Row = memo(function Row({ t, i, words, cursor, queued, number }: { queued: boolean; number: number; t: Track; i: number; words: string[]; cursor: boolean }) {
   const current = useStore(s => s.queue[s.i]?.id === t.id);
   const playing = useStore(s => s.queue[s.i]?.id === t.id && s.intent);
   const fresh = useStore(s => s.added === t.id);
@@ -66,7 +71,7 @@ const Row = memo(function Row({ t, i, words, cursor }: { t: Track; i: number; wo
         ref={ref}
         type="button"
         aria-current={current || undefined}
-        onClick={() => pick(i)}
+        onClick={() => pick(i, queued)}
         className={cn(
           'relative grid w-full grid-cols-[1.45rem_3.5rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2 text-left outline-none will-change-transform max-[640px]:grid-cols-[1.45rem_3.5rem_minmax(0,1fr)] max-[640px]:pr-12',
           isSwiss ? 'rounded-[6px]' : 'rounded-xl',
@@ -101,7 +106,7 @@ const Row = memo(function Row({ t, i, words, cursor }: { t: Track; i: number; wo
         <span className={cn('relative grid h-5 place-items-center font-mono text-[10.5px] tabular-nums tracking-[0.04em]', current && isSwiss ? 'text-accent' : 'text-ink/40')}>
           {playing ? <Bars /> : (
             <>
-              <span className={cn('whitespace-nowrap transition-opacity group-hover:hidden', current && 'font-semibold text-accent')}>{pad(i + 1)}</span>
+              <span className={cn('whitespace-nowrap transition-opacity group-hover:hidden', current && 'font-semibold text-accent')}>{pad(number)}</span>
               <Play className={cn('hidden size-3.5 fill-current group-hover:block', current && isSwiss ? 'text-room' : 'text-accent')} aria-hidden />
             </>
           )}
@@ -179,11 +184,15 @@ function Count({ n }: { n: number }) {
 export function ListPanel() {
   const open = useStore(s => s.listOpen && !(s.focus && s.view === 'play'));
   const look = useStore(s => s.look);
-  const tracks = useStore(s => s.tracks);
+  const [queued, setQueued] = useState(true);
+  const tracks = useStore(s => queued ? s.queue : s.tracks);
+  const order = useStore(s => s.order);
+  const source = useStore(s => s.from);
   const onStage = useStore(s => s.queue[s.i]?.id);
   const sought = useStore(s => s.sought);
   const [top, setTop] = useState(0);
   const [q, setQ] = useState('');
+  useEffect(() => { if (!open) setQ(''); }, [open]);
   const [tab, setTab] = useState<Tab>('all');
   const [sort, setSort] = useState<SortMode>('default');
   const [cursor, setCursor] = useState<number | null>(null);
@@ -201,32 +210,34 @@ export function ListPanel() {
   }, [tracks]);
   const rows = useMemo(() => {
     const out: { t: Track; i: number }[] = [];
-    tracks.forEach((t, k) => {
-      if (tab !== 'all' && t.group !== tab) return;
+    tracks.forEach((_, index) => {
+      const k = queued && order.length === tracks.length ? order[index] : index;
+      const t = tracks[k];
+      if (!queued && tab !== 'all' && t.group !== tab) return;
       const hay = `${t.title} ${t.alt || ''} ${t.artists.join(' ')} ${t.album}`.toLowerCase();
       if (words.every(w => hay.includes(w))) out.push({ t, i: k });
     });
-    if (sort === 'artist') {
+    if (!queued && sort === 'artist') {
       out.sort((a, b) => (a.t.artists[0] || '').localeCompare(b.t.artists[0] || '', 'ko'));
-    } else if (sort === 'short') {
+    } else if (!queued && sort === 'short') {
       out.sort((a, b) => seconds(a.t.len) - seconds(b.t.len));
     }
     return out;
-  }, [tracks, words, tab, sort]);
+  }, [tracks, words, tab, sort, queued, order]);
 
   const sections = useMemo(() => {
-    if (sort !== 'default') return [{ group: 'liked' as Track['group'], rows: rows.map((r, k) => ({ ...r, k })) }];
+    if (queued || sort !== 'default') return [{ group: 'liked' as Track['group'], rows: rows.map((r, k) => ({ ...r, k })) }];
     const out: { group: Track['group']; rows: { t: Track; i: number; k: number }[] }[] = [];
     rows.forEach((r, k) => {
       if (out.at(-1)?.group !== r.t.group) out.push({ group: r.t.group, rows: [] });
       out.at(-1)!.rows.push({ ...r, k });
     });
     return out;
-  }, [rows, sort]);
+  }, [rows, sort, queued]);
 
   const group = sections[Math.min(top, sections.length - 1)]?.group ?? 'liked';
 
-  useEffect(() => { setCursor(null); setTop(0); body.current?.scrollTo({ top: 0 }); }, [q, tab, sort]);
+  useEffect(() => { setCursor(null); setTop(0); body.current?.scrollTo({ top: 0 }); }, [q, tab, sort, queued, tracks, order]);
   useEffect(() => {
     rowsRef.current = body.current ? Array.from(body.current.querySelectorAll<HTMLElement>('[data-row]')) : [];
   }, [rows, tab, sort]);
@@ -338,6 +349,7 @@ export function ListPanel() {
   useEffect(() => {
     if (!sought) return;
     setQ('');
+    setQueued(false);
     setTab('all');
     setSort('default');
     const id = setTimeout(() => {
@@ -352,7 +364,7 @@ export function ListPanel() {
     if (!open || !root || !row) return;
     const b = root.getBoundingClientRect(), r = row.getBoundingClientRect();
     if (r.top < b.top + 20 || r.bottom > b.bottom - 56) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [onStage, open]);
+  }, [onStage, open, queued, order, tracks]);
 
   useEffect(() => {
     const root = body.current;
@@ -371,7 +383,7 @@ export function ListPanel() {
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setCursor(c => Math.max(0, Math.min(rows.length - 1, (c ?? -1) + (e.key === 'ArrowDown' ? 1 : -1))));
-    } else if (e.key === 'Enter' && rows.length) pick(rows[cursor ?? 0].i);
+    } else if (e.key === 'Enter' && rows.length) pick((rows[cursor ?? 0] ?? rows[0]).i, queued);
   };
 
   const shufflePlayAll = () => {
@@ -407,6 +419,7 @@ export function ListPanel() {
             <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--muted)]"><Count n={tracks.length} />곡 · {hours}</p>
           </div>
           <div className="flex items-center gap-1.5">
+            {queued ? <span className="max-w-32 truncate text-xs text-ink/65">{source === LIST ? '' : source}</span> : <>
             <button
               type="button"
               onClick={cycleSort}
@@ -432,12 +445,23 @@ export function ListPanel() {
               <Shuffle className="size-3" aria-hidden />
               <span>셔플</span>
             </button>
-            <button type="button" aria-label="곡 목록 닫기" onClick={() => setList(false)} className="hidden size-8 place-items-center rounded-full border border-ink/18 bg-ink/[0.06] text-ink/80 transition-colors active:bg-ink/15 max-[900px]:grid">
+            </>}
+            <button type="button" aria-label="곡 목록 닫기" onClick={() => setList(false)} className="grid size-8 shrink-0 place-items-center rounded-full border border-ink/18 bg-ink/[0.06] text-ink/80 transition-colors active:bg-ink/15 max-[900px]:grid">
               <X className="size-4" aria-hidden />
             </button>
           </div>
         </div>
 
+        <div className="grid grid-cols-2 rounded-lg bg-ink/[0.06] p-1">
+          {['재생 순서', '좋아요'].map((label, i) => (
+            <button key={label} type="button" aria-pressed={queued === (i === 0)}
+              onClick={() => { setQueued(i === 0); setQ(''); }}
+              className={cn('rounded-md py-2 text-[13px] font-semibold transition-colors',
+                queued === (i === 0) ? 'bg-surface-2 text-accent shadow-sm' : 'text-ink/60 hover:text-ink')}>
+              {label}
+            </button>
+          ))}
+        </div>
         <label className={cn('hardware-well group flex h-10 items-center gap-2.5 border border-ink/[0.14] pl-3.5 pr-2.5 transition-colors focus-within:border-accent/65', isSwiss ? 'rounded-md' : 'rounded-xl')}>
           <Search className="size-4 shrink-0 text-ink/50 transition-colors group-focus-within:text-accent" aria-hidden />
           <span className="sr-only">곡 목록에서 찾기</span>
@@ -456,7 +480,7 @@ export function ListPanel() {
             : <Kbd>/</Kbd>}
         </label>
 
-        <div role="tablist" aria-label="묶음" className="flex gap-1.5">
+        {!queued && <div role="tablist" aria-label="묶음" className="flex gap-1.5">
           {TABS.map(([key, label]) => {
             const on = tab === key;
             return (
@@ -476,7 +500,7 @@ export function ListPanel() {
               </button>
             );
           })}
-        </div>
+        </div>}
       </header>
 
       {words.length > 0 && rows.length > 0 && (
@@ -486,7 +510,7 @@ export function ListPanel() {
           <span className="ml-2 flex items-center gap-1"><Kbd>Enter</Kbd> 재생</span>
         </p>
       )}
-      {tab === 'all' && sort === 'default' && sections.length > 0 && (
+      {!queued && tab === 'all' && sort === 'default' && sections.length > 0 && (
         <p aria-hidden className="relative flex items-center gap-2.5 px-5 pt-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink/52">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={group} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.13 }}>{GROUPS[group]}</motion.span>
@@ -513,14 +537,14 @@ export function ListPanel() {
           className="thin-scroll relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto pl-2.5 pr-4 pb-12 pt-2.5 scroll-pb-12 scroll-pt-5 [mask-image:linear-gradient(to_bottom,transparent,black_0.75rem,black_calc(100%-3rem),transparent)]"
         >
           {sections.map((sec, n) => (
-            <section key={`${sec.group}-${n}`} aria-label={GROUPS[sec.group]}>
-              {tab === 'all' && sort === 'default' && n > 0 && (
+            <section key={`${sec.group}-${n}`} aria-label={queued ? '재생 순서' : GROUPS[sec.group]}>
+              {!queued && tab === 'all' && sort === 'default' && n > 0 && (
                 <h3 data-head aria-hidden className="flex items-center gap-2.5 px-2.5 pb-2 pt-5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink/52">
                   {GROUPS[sec.group]}
                   <i className="h-px grow bg-ink/10" />
                 </h3>
               )}
-              {sec.rows.map(r => <Row key={r.t.id} t={r.t} i={r.i} words={words} cursor={cursor === r.k} />)}
+              {sec.rows.map(r => <Row queued={queued} number={r.k + 1} key={r.t.id} t={r.t} i={r.i} words={words} cursor={cursor === r.k} />)}
             </section>
           ))}
           {!rows.length && (words.length ? (
@@ -535,7 +559,7 @@ export function ListPanel() {
                 전체 검색에서 찾기
               </button>
             </div>
-          ) : (
+          ) : queued ? <p className="p-6 text-center text-sm">재생할 곡을 선택해 주세요.</p> : (
             <p className="px-6 pt-16 text-center text-[13.5px] leading-relaxed text-ink/65">아직 좋아요한 곡이 없습니다.<br />메인 페이지에서 하트를 누르면 여기에 들어옵니다.</p>
           ))}
         </div>

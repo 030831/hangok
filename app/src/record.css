@@ -2,6 +2,15 @@
 @property --lamp { syntax: '<color>'; inherits: true; initial-value: #82553b; }
 :focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
 .room-header { padding-block: max(14px, env(safe-area-inset-top)) 14px; background: var(--room); }
+.room-header { container: controls / inline-size; }
+@container controls (min-width: 540px) and (max-width: 900px) {
+  .room-header .main-nav button svg, .room-header .room-logo svg { display: none; }
+  .room-header .main-nav button { padding-inline: 8px; font-size: 12.5px; }
+}
+@container controls (min-width: 540px) and (max-width: 746px) {
+  .room-header .spotify-label-prefix, .room-header .header-shortcuts { display: none; }
+  .room-header .main-nav button { padding-inline: 6px; }
+}
 .room-header > div:first-child { max-width: 100rem; margin: auto; }
 .room-logo { font-size: 22px; font-weight: 760; gap: 9px; }
 .room-logo svg { width: 30px; height: 30px; transition: transform .62s var(--ease-soft); }
@@ -94,13 +103,14 @@
 }
 [data-look=swiss] .paper-jacket { transform: none; border-radius:1px; }
 .black-disc {
-  top: 1%; right:0; height:98%; border-radius:50%; color:#1d1610;
+  top: -2%; right:-2%; height:104%; border-radius:50%; color:#1d1610;
   box-shadow: inset 0 0 0 2px #0a090a, inset 0 0 0 3px #fff3, inset 0 0 0 5px #000a,
     inset 0 0 20px 2px #000, 0 18px 16px -13px #0c0908b3, 0 2px 2px #000;
   background:
-    repeating-radial-gradient(circle,transparent 0 1.2px,#0006 1.45px 2px,#fff1 2.4px,transparent 2.7px),
-    radial-gradient(circle, transparent 0 37%, #000d 37.4% 37.8%,transparent 38.5% 49%,#000b 49.5% 50%,transparent 50.6% 60%,#0009 60.5% 61%,transparent 61.5%),
-    conic-gradient(from 24deg,#151415,#787571 9deg,#2f2e30 16deg,#0a090b 39deg,#161517 66deg,#08080a 82deg,#313032 103deg,#605c57 118deg,#141214 131deg,#08070a 160deg,#393939 192deg,#09080a 217deg,#242325 267deg,#09080a 291deg,#686560 309deg,#131214 331deg,#151415);
+    radial-gradient(closest-side,transparent 93%,#060609 94%,#686969 94.6%,#08090b 95%,#14161a 98%,#060507 99%),
+    repeating-radial-gradient(closest-side,transparent 0 .55%,#01010580 .8%,#a0b0ba20 1.04%,transparent 1.26%),
+    radial-gradient(closest-side,transparent 46%,#020205 46.5% 47%,transparent 47.8% 58%,#030305 58.7% 59.6%,transparent 60% 75%,#000 75.4% 76.5%,transparent 77% 85%,#010106 85.4% 86%,transparent 86.5%),
+    conic-gradient(from 26deg,#07080c,#141721 13deg,#777f8a 31deg,#c3d0dd 37deg,#49525b 46deg,#15171d 60deg,#08070a 84deg,#15161a 103deg,#63615e 119deg,#141518 140deg,#08080b 163deg,#090a0e 187deg,#505258 211deg,#c2bcaf 217deg,#4d4846 227deg,#15151c 240deg,#08090e 265deg,#15191f 288deg,#616d77 300deg,#171921 315deg,#07080c 344deg);
   transition: translate .55s var(--ease-soft);
 }
 .black-disc::after {
@@ -109,17 +119,17 @@
   background: conic-gradient(from 30deg,#413f40,#060607 18%,#161518 45%,#434142,#080809 70%,#0e0e0f 94%,#413f40);
 }
 .label-print {
-  display:grid; place-items:center; border-radius:50%; position:absolute; inset:32%; z-index:1;
+  display:grid; place-items:center; border-radius:50%; position:absolute; inset:31.4%; z-index:1; overflow:hidden;
   background: color-mix(in oklab,var(--lamp) 44%,#ffe4b8);
   border: 1px solid #0008; box-shadow: inset 0 0 0 3px #fff2,0 1px 2px #000;
 }
-.label-print svg { width:100%; height:100%; }
+.label-print canvas { width:100%; height:100%; }
 .press-kit[data-playing=true] .label-print { animation:turn 1.8s linear infinite; }
 @media (hover:hover) {
   .record-bay:hover .paper-jacket, .record-bay:focus-visible .paper-jacket { transform:translateX(-4%) rotateZ(-4deg) rotateY(8deg); }
   .record-bay:hover .black-disc, .record-bay:focus-visible .black-disc { translate: 6% 0; }
-  .record-bay:hover .label-print svg { transform:rotate(27deg); }
-  .record-bay .label-print svg { transition: transform .6s var(--ease-soft); }
+  .record-bay:hover .label-print canvas { transform:rotate(21deg); }
+  .record-bay .label-print canvas { transition: transform .6s var(--ease-soft); }
 }
 .record-notes { min-width:0; padding: clamp(28px,3.6cqw,54px) clamp(24px,4.6cqw,72px) clamp(28px,3.6cqw,54px) 1.8cqw; }
 .feature-series { display:flex; align-items:center; gap: 7px; font-weight:650; font-size:13px; color:var(--ui-accent); }
@@ -229,7 +239,7 @@
 }
 @media(prefers-reduced-motion:reduce) {
   *, *::before, *::after { transition-duration:0s!important; animation:none!important; scroll-behavior:auto!important; }
-  .record-bay:hover .black-disc,.covers .song:hover,.record-bay:hover .label-print svg { transform:none; translate:none; }
+  .record-bay:hover .black-disc,.covers .song:hover,.record-bay:hover .label-print canvas { transform:none; translate:none; }
   .record-bay:hover .paper-jacket { transform:rotateY(4deg) rotateZ(-2.4deg); }
 }
 

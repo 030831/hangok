@@ -12,11 +12,12 @@
    Cost control: the canvas draws only while something is moving (frameloop="demand"; each part asks for the
    next frame itself while it still has somewhere to go), at most about 60 times a second whatever the display,
    as sharp as the display up to a pixel budget, a step less sharp each time frames run long, and only a few cover textures in memory. */
+import { printLabel } from '../pressing';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore, cn, type Track } from '../store';
-import { albumName, cover, credits, endScratch, headline, livePos, prev, next, nextIndex, scratch, seconds, toggle, total } from '../player';
+import { cover, credits, endScratch, headline, livePos, prev, next, nextIndex, scratch, seconds, toggle, total } from '../player';
 import { stageBox, stageHover } from '../bridge';
 
 const TAU = Math.PI * 2;
@@ -144,7 +145,7 @@ const BAKE = /* glsl */ `
     vec2 dir = r > 0.001 ? p / r : vec2(1.0, 0.0);
     float music = smoothstep(uInner - 0.012, uInner, r) * (1.0 - smoothstep(0.94, 0.95, r));
     float gap = 0.0;
-    for (int k = 0; k < 6; k++) gap += step(float(k) + 0.5, uGaps) * band(r, uGap[k], 0.0065);
+    for (int k = 0; k < 6; k++) gap += step(float(k) + 0.5, uGaps) * band(r, uGap[k], 0.0095);
     gap = clamp(gap, 0.0, 1.0);
     float groove = music * (1.0 - gap);
     float loud = noise(r * 54.0 + uSeed) * 0.55 + noise(r * 16.0 + 7.0 + uSeed * 0.37) * 0.45;
@@ -277,169 +278,28 @@ function slabGeometry(w: number, h: number, d: number, corner: number, bevel = 0
   return g;
 }
 
-/* ───────── the printed label: the cover in the middle, the title and the artist set around it ───────── */
+// The same printed artwork as the paper label in Discovery.
 const labels = new Set<THREE.Texture>();
-
-function arcText(g: CanvasRenderingContext2D, text: string, radius: number, bottom: boolean, size: number, font: (px: number) => string, sweep: number, spaced = 0.05) {
-  const chars = [...text];
-  let widths: number[] = [];
-  let sum = 0;
-  for (let pass = 0; pass < 2; pass++) {
-    g.font = font(size);
-    widths = chars.map(ch => g.measureText(ch).width + size * spaced);
-    sum = widths.reduce((a, b) => a + b, 0);
-    if (sum <= radius * sweep) break;
-    if (pass) { chars.length = Math.max(1, Math.floor((chars.length * radius * sweep) / sum) - 1); chars.push('…'); widths = chars.map(ch => g.measureText(ch).width + size * spaced); sum = widths.reduce((a, b) => a + b, 0); break; }
-    size = Math.max(size * 0.62, (size * radius * sweep) / sum);   // long titles are set smaller so they fit their arc; past a point they are cut instead
-  }
-  const way = bottom ? -1 : 1;                             // along the top the text runs clockwise, along the bottom the other way
-  let at = (bottom ? Math.PI / 2 : -Math.PI / 2) - (way * sum) / radius / 2;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  chars.forEach((ch, k) => {
-    const mid = at + (way * widths[k]) / radius / 2;
-    g.save();
-    g.translate(512 + Math.cos(mid) * radius, 512 + Math.sin(mid) * radius);
-    g.rotate(mid + (way * Math.PI) / 2);
-    g.fillText(ch, 0, 0);
-    g.restore();
-    at += (way * widths[k]) / radius;
-  });
-}
-
-/** Printed the way a record's label is. From the middle outward: the spindle hole, the cover, a ring of small print (the album;
-    the speed and the playing time), the step the press leaves in every label, and in the wide band outside it the title over the
-    top and, under it, whose record this is, large enough to read from where the listener sits. */
-async function drawLabel(t: Track, accent: string, glow: string) {
-  const title = headline(t), { by, composer } = credits(t);
-  const serif = (px: number) => `720 ${px}px Fraunces, "Noto Serif KR", "Noto Serif JP", serif`;   // the page's display face, at the weight the page sets it (index.css)
-  const sans = (px: number) => `600 ${px}px "Pretendard JP Variable", "Malgun Gothic", sans-serif`;
-  const fine = (px: number) => `600 ${px}px "IBM Plex Mono", "Pretendard JP Variable", "Malgun Gothic", monospace`;
-  const above = (composer || albumName(t)).toUpperCase(), below = `33⅓ RPM  ·  ${t.len}`;
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  const loaded = new Promise<boolean>(done => { image.onload = () => done(true); image.onerror = () => done(false); });
-  image.src = cover(t, '1e02');
-  const [hasCover] = await Promise.all([
-    loaded,
-    document.fonts.load(serif(80), title).catch(() => null), document.fonts.load(sans(60), by).catch(() => null), document.fonts.load(fine(26), above + below).catch(() => null),
-  ]);
-
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d')!;
-  const ring = (radius: number, width: number, style: string) => { g.strokeStyle = style; g.lineWidth = width; g.beginPath(); g.arc(512, 512, radius, 0, TAU); g.stroke(); };
-  const paper = '#' + tmpColor.set(glow).multiplyScalar(0.3).getHexString();   // dark paper, so the title printed in the album's light colour stands out
-  g.fillStyle = paper;
-  g.beginPath(); g.arc(512, 512, 512, 0, TAU); g.fill();
-  const sheen = g.createRadialGradient(380, 330, 40, 512, 512, 560);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
-  sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
-  g.fillStyle = sheen;
-  g.beginPath(); g.arc(512, 512, 512, 0, TAU); g.fill();
-
-  if (hasCover) {
-    g.save();
-    g.beginPath(); g.arc(512, 512, 260, 0, TAU); g.clip();
-    g.drawImage(image, 252, 252, 520, 520);
-    g.restore();
-  }
-  // Subtle cotton-stock letterpress paper grain across the outer label band
-  g.save();
-  g.globalAlpha = 0.06;
-  for (let k = 0; k < 1400; k++) {
-    const ang = Math.random() * TAU;
-    const rad = 264 + Math.random() * 244;
-    g.fillStyle = k % 2 ? '#ffffff' : '#000000';
-    g.fillRect(512 + Math.cos(ang) * rad, 512 + Math.sin(ang) * rad, 2, 2);
-  }
-  g.restore();
-
-  // Inner metallic foil border around album medallion
-  ring(263, 4.5, accent);
-  ring(272, 1.4, 'rgba(255,255,255,0.22)');
-  // Classic audiophile "deep-groove" pressing indentation step
-  ring(342, 4.5, 'rgba(0,0,0,0.52)');
-  ring(347, 2.2, 'rgba(255,255,255,0.24)');
-  // Outer double hairline & precision micro-compass rim ticks (60 ticks)
-  ring(487, 1.4, 'rgba(255,255,255,0.16)');
-  ring(497, 3, accent);
-  g.save();
-  g.strokeStyle = accent;
-  g.globalAlpha = 0.42;
-  for (let k = 0; k < 60; k++) {
-    const a = (k / 60) * TAU;
-    const r0 = k % 5 === 0 ? 479 : 483;
-    g.lineWidth = k % 5 === 0 ? 2 : 1;
-    g.beginPath();
-    g.moveTo(512 + Math.cos(a) * r0, 512 + Math.sin(a) * r0);
-    g.lineTo(512 + Math.cos(a) * 490, 512 + Math.sin(a) * 490);
-    g.stroke();
-  }
-  g.restore();
-
-  // Authentic audiophile horizontal badges flanking the cover at 9 o'clock (SIDE A) and 3 o'clock (STEREO)
-  g.save();
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.strokeStyle = accent;
-  g.fillStyle = accent;
-  g.globalAlpha = 0.8;
-  g.lineWidth = 2;
-  g.strokeRect(58, 491, 96, 42);
-  g.font = fine(21);
-  g.fillText('SIDE A', 106, 512);
-  g.strokeRect(870, 491, 96, 42);
-  g.fillText('STEREO', 918, 512);
-  g.globalAlpha = 0.48;
-  g.font = fine(16);
-  g.fillText('180G LP', 106, 550);
-  g.fillText('HI-FI', 918, 550);
-  g.restore();
-
-  // the spindle hole, its rim worn pale by a few hundred records' worth of being put on
-  const hole = g.createRadialGradient(512, 512, 34, 512, 512, 56);
-  hole.addColorStop(0, 'rgba(0,0,0,0.82)');
-  hole.addColorStop(0.45, 'rgba(0,0,0,0.34)');
-  hole.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = hole;
-  g.beginPath(); g.arc(512, 512, 56, 0, TAU); g.fill();
-  ring(38, 2.2, 'rgba(255,255,255,0.36)');
-
-  g.fillStyle = accent;
-  arcText(g, title, 418, false, 82, serif, 2.15);
-  g.globalAlpha = 0.94;
-  arcText(g, by, 422, true, 60, sans, 2.0);
-  g.globalAlpha = 0.74;
-  arcText(g, above, 305, false, 25, fine, 2.45, 0.14);
-  arcText(g, below, 307, true, 25, fine, 2.05, 0.14);
-  g.globalAlpha = 1;
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
 function useLabel(t: Track) {
-  const invalidate = useThree(s => s.invalidate);
-  const accent = useStore(s => s.accent);
-  const glow = useStore(s => s.glow);
-  const [tex, setTex] = useState<THREE.Texture | null>(null);
-  useEffect(() => {
-    let alive = true;
-    // the colours for a new song arrive a moment after the song does: wait for both to settle
-    const wait = setTimeout(() => {
-      drawLabel(t, accent, glow).then(made => {
-        if (!alive) { made.dispose(); return; }
-        labels.add(made);
-        setTex(made);
-        invalidate();
-      });
-    }, 140);
-    return () => { alive = false; clearTimeout(wait); };
-  }, [t, accent, glow, invalidate]);
-  return tex;
+  const look = useStore(s=>s.look);
+  const label = useMemo(() => {
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=768;
+    printLabel(canvas,t,look);
+    const tex=new THREE.CanvasTexture(canvas);
+    tex.colorSpace=THREE.SRGBColorSpace;
+    tex.anisotropy=4;
+    return tex;
+  },[t,look]);
+  useLayoutEffect(() => {
+    labels.add(label);
+    return () => {
+      // A previous label can still be on the platter until the flip is edge-on.
+      if (!labels.has(label)) label.dispose();
+    };
+  },[label]);
+  useEffect(()=>()=>{for(const l of labels) l.dispose();labels.clear();},[]);
+  return label;
 }
 
 /* ───────── the plinth, the platter the record lies on, and the buttons at its corner ───────── */
@@ -830,25 +690,57 @@ function Record() {
       clearcoat: 0.12, clearcoatRoughness: 0.34,
       ior: 1.48, iridescence: 0.18, iridescenceIOR: 1.75, iridescenceThicknessMinimum: 190, iridescenceThicknessMaximum: 620,
     });
-    // Compress only hot reflections. The gloss stays directional without
-    // blowing out the runout or losing the alternating bands of grooves.
+    // Stationary studio strip reflections projected onto the pressed surface.
+    // The light stays in the room as the record turns underneath it.
     disc.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      shader.vertexShader = 'varying vec2 vPress;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vPress = (modelViewMatrix * vec4(position.xy,0.,0.)).xy;'
+      );
+      shader.fragmentShader = 'varying vec2 vPress;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 pressUV = vRoughnessMapUv * 2. - 1.;
+        float rVinyl = length(pressUV);
+        float fVinyl = max(.0003, fwidth(rVinyl));
+        float density = texture2D(roughnessMap, vRoughnessMapUv).g;
+        float music = smoothstep(.104,.235,density);
+        vec2 direction = normalize(vPress + .00001);
+        float a1 = abs(dot(direction, normalize(vec2(.47,.88))));
+        float a2 = abs(dot(direction, normalize(vec2(.72,-.67))));
+        float beam = exp(-a1*a1*14.);
+        float strip = exp(-pow((a1+.0001)*13.,2.));
+        float fill = exp(-a2*a2*24.);
+        float sideLight = smoothstep(-.65,.64,direction.y);
         float peak = max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
-        float rings = length(vRoughnessMapUv - .5) * 2.;
-        // Fade bands below the sampling limit on small screens.
-        float density = fwidth(rings);
-        float groove = sin(rings * 815.) * .11 * (1.-smoothstep(.002,.005,density))
-          + sin(rings * 395.) * .07 * (1.-smoothstep(.005,.010,density));
-        outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight,vec3(.25,.6,.15))),.30);
-        outgoingLight *= (1. + groove * smoothstep(.40,.47,rings)) / (1. + 2.25 * peak);
+        vec3 pressBase = outgoingLight / (1. + 3.25 * peak);
+        vec3 reflected = mix(pressBase,vec3(dot(pressBase,vec3(.23,.63,.14))),.72);
+        float cut = rVinyl * 6.2831853;
+        // Keep a second set of coarser rings when fine lines fall below Nyquist.
+        float lineFine = .5 + .5*cos(cut * 101.);
+        float lineWide = .5 + .5*cos(cut * 59.);
+        float grooves = mix(lineFine, lineWide, smoothstep(.0032,.0064,fVinyl));
+        grooves = mix(grooves,.5,smoothstep(.009,.018,fVinyl));
+        float chatter = sin(cut*32.2)*.08 + sin(cut*18.7)*.036;
+        float modulation = (.56 + grooves*.62 + chatter) * (.66 + density*.88);
+        vec3 blue = vec3(.72,.84,1.);
+        vec3 warm = vec3(1.,.86,.67);
+        vec3 rays = mix(warm,blue,sideLight)*(.195*beam+.182*strip)
+                    + mix(blue,warm,sideLight)*.092*fill;
+        vec3 coating = vec3(.005,.005,.006) + .019*reflected;
+        vec3 tracks = vec3(.006,.0065,.009) + .4*reflected + rays;
+        tracks *= modulation;
+        // The polished lead-in and the inter-track gaps are smooth and dark.
+        vec3 lacquer = coating + .12*reflected + rays*(.095 + .21*strip);
+        vec3 pressing = mix(lacquer,tracks,music);
+        float lip = smoothstep(.965,.976,rVinyl);
+        pressing = mix(pressing,reflected*.82 + rays*.62 + .002,lip);
+        float rim = 1.-smoothstep(.001,.001+fVinyl,abs(rVinyl-.960));
+        outgoingLight = pressing + rim*(.026+.19*beam);
         #include <opaque_fragment>`);
     };
     return disc;
   }, [baker]);
   const waxMap = useMemo(deadWaxTexture, []);
-  // matt paper that takes little of the room's light: under the lamps a glossier, whiter one lifted the dark paper to the colour of its own print (measured: the title was unreadable)
-  const paper = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a3128', roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }), []);
+  const paper = useMemo(() => new THREE.MeshBasicMaterial({ color:'#ffffff', toneMapped:false }), []);
 
   // a new song: once its label is printed, the record is lifted off the platter, turned over and set down again
   useEffect(() => {
@@ -876,7 +768,6 @@ function Record() {
     // the label changes while the record is edge-on
     if (label && r.shown !== label && (!r.shown || left < 0.04 || Math.abs(Math.cos(r.flip)) < 0.3)) {
       paper.map = label;
-      paper.color.setScalar(0.45);
       paper.needsUpdate = true;
       if (r.shown) baker.cut(t);                             // and so do its grooves: another record comes down than went up
       r.shown = label;
@@ -942,8 +833,8 @@ function Record() {
           onPointerOver={() => { if (!m.current.held) document.body.style.cursor = 'grab'; }}
           onPointerOut={() => { if (!m.current.held) document.body.style.cursor = ''; }}
         />
-        <mesh position-z={0.0215} material={paper}><circleGeometry args={[R * 0.345, 96]} /></mesh>
-        <mesh position-z={-0.0215} rotation-y={Math.PI} material={paper}><circleGeometry args={[R * 0.345, 96]} /></mesh>
+        <mesh position-z={0.0215} material={paper}><circleGeometry args={[R * 0.355, 128]} /></mesh>
+        <mesh position-z={-0.0215} rotation-y={Math.PI} material={paper}><circleGeometry args={[R * 0.355, 128]} /></mesh>
         {/* Etched dead-wax matrix run-out markings & lead-out specular catchlight spinning with the vinyl */}
         <mesh position-z={0.0176} renderOrder={1}>
           <planeGeometry args={[R * 0.88, R * 0.88]} />
@@ -951,7 +842,7 @@ function Record() {
         </mesh>
         {/* 180g machined bevel outer rim specular glint catching studio light */}
         <mesh position-z={0.0215} renderOrder={1}>
-          <ringGeometry args={[R * 0.986, R * 0.999, 128]} />
+          <ringGeometry args={[R * 0.993, R * 0.999, 192]} />
           <meshBasicMaterial color="#fff6e0" transparent opacity={0.14} depthWrite={false} toneMapped={false} />
         </mesh>
       </group>
@@ -1644,7 +1535,7 @@ function World({ onShown, onSlow }: { onShown: () => void; onSlow: () => void })
     rig.px = damp(rig.px, wantX, idle ? 1.4 : 4, d);
     rig.py = damp(rig.py, wantY, idle ? 1.4 : 4, d);
     const loungeOn = st.view === 'play' && st.angle === 'lounge' && size.width >= 640;
-    const targetTiltX = (loungeOn ? -0.53 : phoneStage ? -.25 : st.angle === 'top' ? -.025 : -.18) - rig.py * 0.06 + 0.05 * lift;
+    const targetTiltX = (st.angle === 'top' ? -.025 : loungeOn ? -.47 : phoneStage ? -.32 : -.18) - rig.py * 0.06 + 0.05 * lift;
     P.tiltX = damp(P.tiltX, targetTiltX, 6.5, d);
     tilt.current.rotation.y = rig.px * (loungeOn ? 0.13 : 0.1) + flight.way * 0.07 * lift;
     tilt.current.rotation.x = P.tiltX;

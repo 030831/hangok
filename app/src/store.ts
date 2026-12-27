@@ -145,7 +145,7 @@ export const useStore = create<State>(() => ({
   muted: false,
   shuffle: saved(KEY.shuffle, false),
   repeat: saved(KEY.repeat, false),
-  listOpen: matchMedia('(max-width: 900px)').matches ? false : saved(KEY.list, false),
+  listOpen: matchMedia('(max-width: 900px)').matches ? false : saved(KEY.list, matchMedia('(min-width: 1280px)').matches),
   setupOpen: false,
   dataOpen: false,
   hasPersonalData: !!(saved<Track[] | null>(KEY.personalTracks, null)?.length || saved<unknown>(KEY.personalTaste, null)),

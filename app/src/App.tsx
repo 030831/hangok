@@ -37,6 +37,9 @@ export default function App() {
   const compactToast = useCompactToast();
   const immersed = focus && view === 'play';
   useEffect(() => { boot(); }, []);
+  useEffect(() => {
+    if (narrow) useStore.setState({ listOpen: false });
+  }, [narrow]);
   useKeys();
 
   if (fatal) {
@@ -78,7 +81,7 @@ export default function App() {
             <Deck />
           </motion.div>
           <ListPanel />
-          {narrow && <div className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-40 flex justify-center"><Toast /></div>}
+          {narrow && !listOpen && <div className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-40 flex justify-center"><Toast /></div>}
           {!narrow && compactToast && <div className="pointer-events-none fixed bottom-[6.75rem] right-4 z-40 flex max-w-[17.5rem] justify-end"><Toast /></div>}
           <ConnectDialog />
           <PersonalDataDialog />

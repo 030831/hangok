@@ -52,6 +52,7 @@ export function useKeys() {
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (key === ' ') { if (el.closest('button, a, [role=button]')) return; e.preventDefault(); toggle(); }
       else if (key === '/') { e.preventDefault(); setList(true); requestAnimationFrame(() => document.getElementById('q')?.focus()); }
+      else if (key === 'Escape' && s.listOpen && !s.focus) setList(false);
       else if (key === 'l') setList(!s.listOpen);
       else if (key === 's') setShuffle(!s.shuffle);
       else if (key === 'r') setRepeat(!s.repeat);

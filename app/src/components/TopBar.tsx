@@ -268,10 +268,10 @@ export function TopBar() {
               whileTap={{ scale: 0.9 }}
               onClick={() => setList(!open)}
               aria-pressed={open}
-              className={cn(round, 'shrink-0 max-[640px]:size-9', isSwiss ? 'rounded-[5px]' : 'rounded-full', open ? 'border-accent/55 bg-accent/[0.14] text-accent' : idle)}
+              className={cn('flex h-9 shrink-0 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors max-[360px]:px-2', isSwiss ? 'rounded-[5px]' : 'rounded-full', open ? 'border-accent/55 bg-accent/[0.14] text-accent' : idle)}
             >
               <ListMusic className="size-[1.05rem]" />
-              <span className="sr-only">곡 목록</span>
+              <span>곡 목록</span>
             </motion.button>
           </Tip>
           <button type="button" className="room-logo" aria-label="한 곡 홈" onClick={() => {useStore.setState({page:'발견'}); setView('home');}}>
@@ -279,7 +279,7 @@ export function TopBar() {
               <circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="4" fill="currentColor" stroke="none"/>
               <path d="M6 14a8 8 0 0 1 8-8m8 8a8 8 0 0 1-8 8" strokeLinecap="round"/>
             </svg>
-            한 곡
+            <span className="max-[370px]:hidden">한 곡</span>
           </button>
           <MainNav/>
         </div>
@@ -349,7 +349,7 @@ export function TopBar() {
               {connected ? '연결됨' : backend === 'pending' ? '연결 중…' : '연결'}
             </span>
           </button>
-          <div className="max-[959px]:hidden"><Shortcuts /></div>
+          <div className="header-shortcuts max-[959px]:hidden"><Shortcuts /></div>
         </div>
       </div>
 

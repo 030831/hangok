@@ -5,6 +5,15 @@ import { byline, cover, headline } from '../player';
 import { paletteFor } from '../palette';
 import type { PickTrack } from '../discovery';
 import { Heart } from './ui';
+import { printLabel } from '../pressing';
+import { useStore } from '../store';
+
+function PrintedLabel({track}:{track:PickTrack}) {
+  const look=useStore(s=>s.look);
+  const ref=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{ if(ref.current) printLabel(ref.current,track,look); },[track,look]);
+  return <canvas ref={ref} width={384} height={384}/>;
+}
 
 type Props = {
   track: PickTrack; index: number; count: number; category: string;
@@ -59,15 +68,7 @@ export function RecordFeature({ track, index, count, category, reason, playing, 
           transition={{ duration:.32, ease:[.2,.76,.24,1] }}>
           <span className="black-disc" aria-hidden>
             <span className="label-print">
-              <svg viewBox="0 0 100 100" fill="currentColor">
-                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth=".8"/>
-                <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" strokeWidth=".55"/>
-                <text x="50" y="31" textAnchor="middle" fontSize="13" fontWeight="800">한 곡</text>
-                <text x="50" y="71" textAnchor="middle" fontSize="8" letterSpacing="1">STEREO</text>
-                <text x="13" y="52" fontSize="7">33⅓</text>
-                <text x="76" y="52" fontSize="7">A</text>
-                <circle cx="50" cy="50" r="5"/>
-              </svg>
+              <PrintedLabel track={track} />
             </span>
           </span>
           <span className="paper-jacket">
